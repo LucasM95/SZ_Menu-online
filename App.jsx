@@ -393,6 +393,7 @@ export default function App() {
       setPedidoFinalizado({
         id: resposta.idpedido,
         pix: resposta.pix || null, // Pix pelo site: mostra o QR Code até confirmar
+        carrinho: resposta.pix ? carrinho : null, // se o Pix vencer, o cliente refaz com os mesmos itens
         whatsapp: resposta.whatsapp ? linkWhatsapp(resposta.whatsapp, mensagem) : null,
       });
       setCarrinho([]);
@@ -530,6 +531,15 @@ export default function App() {
         semTelefone={!cliente.telefone.replace(/\D/g, '')}
         pix={pedidoFinalizado?.pix}
         onPixPago={() => setVersaoAcompanhamento((v) => v + 1)}
+        onRefazerPedido={
+          pedidoFinalizado?.carrinho
+            ? () => {
+                setCarrinho(pedidoFinalizado.carrinho);
+                setPedidoFinalizado(null);
+                setEtapa('checkout');
+              }
+            : null
+        }
         onNovoPedido={() => {
           setPedidoFinalizado(null);
           setEtapa('cardapio');
