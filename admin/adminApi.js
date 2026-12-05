@@ -108,3 +108,8 @@ export const pedidosCaixaLidos = (token) => request('/admin/pedidos/caixa-lidos'
 // Primeiro acesso do entregador: cria a nova senha (token provisório do login)
 export const criarSenhaPrimeiroAcesso = (tokenTroca, novaSenha, confirmacao) =>
   request('/admin/senha/primeiro-acesso', { method: 'POST', body: { novaSenha, confirmacao }, token: tokenTroca });
+
+// Pix automático (Woovi): AppID da loja (só administrador)
+export const verPixConfig = (token) => request('/admin/pix', { token });
+export const salvarPixConfig = (token, appId, ativo) => request('/admin/pix', { method: 'PUT', body: { appId, ativo }, token });
+export const removerPixConfig = (token) => request('/admin/pix', { method: 'DELETE', token });

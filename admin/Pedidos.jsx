@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Ban, Bike, CheckCheck, ChevronDown, Clock, MessageCircle, Printer, QrCode, RefreshCw, Search, Undo2, X } from 'lucide-react';
+import { Ban, Bike, CheckCheck, ChevronDown, Clock, MapPin, MessageCircle, Printer, QrCode, RefreshCw, Search, Undo2, X } from 'lucide-react';
 import { apenasDigitos, formatarMoeda, linkWhatsapp } from '../utils';
 import { listarPedidos, mudarStatusLote, mudarStatusPedido, pedidosCaixaLidos } from './adminApi';
 import { imprimirComanda } from './comanda';
@@ -119,9 +119,15 @@ function CartaoPedido({ pedido, novo, ocupado, onStatus, podeCancelar = true, se
             </span>
           )}
           {pedido.modo === 'retirada' && <span className="adm-tag adm-tag--mesa">Retirada no balcão</span>}
+          {pedido.pixPago && <span className="adm-tag adm-tag--pix">Pix pago</span>}
         </strong>
         {pedido.modo === 'entrega' || !pedido.modo ? <span>{pedido.endereco}</span> : null}
         {pedido.entregador && <span className="adm-pedido__entregador">Entregador: {pedido.entregador}</span>}
+        {pedido.mapa && (
+          <a className="adm-pedido__mapa" href={pedido.mapa} target="_blank" rel="noopener noreferrer">
+            <MapPin size={14} aria-hidden="true" /> Abrir no mapa
+          </a>
+        )}
         {pedido.obs && <span className="adm-pedido__obs">{pedido.obs}</span>}
       </div>
 

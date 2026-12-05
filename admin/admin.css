@@ -1278,3 +1278,49 @@
   min-height: 0;
   margin: 0;
 }
+
+/* ---------- Pix automático (Woovi) ---------- */
+.adm-pix__form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.adm-pix__acoes {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.adm-pix__webhook {
+  width: 100%;
+}
+
+.adm-pix__url {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-pix__url code {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f5f5f4;
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+
+.adm-tag--pix {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.adm-pedido__mapa {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: #1d4ed8;
+}

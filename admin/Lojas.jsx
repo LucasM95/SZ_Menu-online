@@ -3,6 +3,7 @@ import { Check, Copy, MapPin, Plus, QrCode, X } from 'lucide-react';
 import { formatarMoeda, mascaraHora, mascaraMoeda, mascaraTelefone, parseMoeda } from '../utils';
 import { linksDasMesas, listarLojas, salvarLoja } from './adminApi';
 import IntegracaoPdv from './IntegracaoPdv';
+import PixWoovi from './PixWoovi';
 import { imprimirQrMesas } from './mesasQr';
 
 const DIAS = [
@@ -273,6 +274,7 @@ export default function Lojas({ token, filial, onSessaoExpirada }) {
   return (
     <>
     <IntegracaoPdv token={token} onSessaoExpirada={onSessaoExpirada} />
+    <PixWoovi token={token} onSessaoExpirada={onSessaoExpirada} />
     <section className="adm-grupo">
       <p className="adm-suave adm-explica">
         Cidades atendidas pela filial {filial}: WhatsApp, taxa de entrega e horário de atendimento. Fora do horário, o
