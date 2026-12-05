@@ -1,7 +1,17 @@
 import { CheckCircle, MessageCircle } from 'lucide-react';
 import { CartaoAcompanhamento, pedidoFinalizado } from './PedidosEmCurso';
+import PagamentoPix from './PagamentoPix';
 
-export default function Sucesso({ pedidoId, linkWhatsapp, acompanhamento, naMesa = false, semTelefone = false, onNovoPedido }) {
+export default function Sucesso({
+  pedidoId,
+  linkWhatsapp,
+  acompanhamento,
+  naMesa = false,
+  semTelefone = false,
+  pix = null,
+  onPixPago,
+  onNovoPedido,
+}) {
   // Mesa: quando a mesa é fechada no caixa (ou no app de fechamento), o cartão some
   const mesaFechada = naMesa && acompanhamento && pedidoFinalizado(acompanhamento);
   return (
@@ -9,6 +19,9 @@ export default function Sucesso({ pedidoId, linkWhatsapp, acompanhamento, naMesa
       <CheckCircle size={56} className="sucesso__icone" aria-hidden="true" />
       <h2 className="titulo-secao">Pedido registrado!</h2>
       <p className="sucesso__numero">Pedido nº {pedidoId}</p>
+
+      {/* Pix pelo site (Woovi): QR Code e copia e cola até confirmar o pagamento */}
+      {pix && <PagamentoPix pedidoId={pedidoId} pix={pix} onPago={onPixPago} />}
 
       {/* Acompanhamento ao vivo: atualiza sozinho enquanto a tela estiver aberta */}
       {naMesa && semTelefone ? (

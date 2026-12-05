@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, Bike, MapPin, Navigation, Phone, Store, User, UtensilsCrossed } from 'lucide-react';
+import { ArrowRight, Bike, Crosshair, LocateFixed, MapPin, Navigation, Phone, Store, User, UtensilsCrossed } from 'lucide-react';
 import logoImg from '../assets/logo.png';
 import { buscarCliente } from '../api';
-import { apenasDigitos, mascaraTelefone } from '../utils';
+import { apenasDigitos, linkMapa, localizacaoDoEndereco, mascaraTelefone } from '../utils';
 
 const MODOS = {
   entrega: { nome: 'Entrega', Icone: Bike },
@@ -26,6 +26,53 @@ export default function Identificacao({
   onAvancar,
 }) {
   const [buscando, setBuscando] = useState(false);
+  const [localizando, setLocalizando] = useState(false);
+  const [erroLocal, setErroLocal] = useState('');
+  const localSalva = localizacaoDoEndereco(cliente);
+  // Salvou a localização e depois mudou o endereço: a antiga não vale mais
+  const localDesatualizada = Boolean(cliente.localizacao) && !localSalva;
+
+  const salvarLocalizacao = () => {
+    setErroLocal('');
+    if (!cliente.ruaNumero.trim()) {
+      setErroLocal('Preencha a rua e o número antes de salvar a localização.');
+      return;
+    }
+    if (!navigator.geolocation) {
+      setErroLocal('Este aparelho não informa a localização.');
+      return;
+    }
+    setLocalizando(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocalizando(false);
+        setCliente((c) => ({
+          ...c,
+          localizacao: {
+            latitude: Number(pos.coords.latitude.toFixed(6)),
+            longitude: Number(pos.coords.longitude.toFixed(6)),
+            precisao: Math.round(pos.coords.accuracy || 0),
+            endereco: c.ruaNumero.trim(),
+            cidade: c.cidade,
+          },
+        }));
+      },
+      (err) => {
+        setLocalizando(false);
+        setErroLocal(
+          err.code === 1
+            ? 'Você não permitiu a localização. Libere nas configurações do navegador para usar.'
+            : 'Não consegui pegar a localização agora. Tente de novo, de preferência fora de casa ou perto da janela.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    );
+  };
+
+  const removerLocalizacao = () => {
+    setErroLocal('');
+    setCliente((c) => ({ ...c, localizacao: null }));
+  };
   const loja = cidades.find((c) => c.nome === cliente.cidade);
   const modo = recebimento.modo;
   const naMesa = modo === 'mesa';
@@ -253,6 +300,46 @@ export default function Identificacao({
               onChange={atualizar('referencia')}
             />
           </div>
+        </div>
+
+        {/* Localização do endereço: ajuda o entregador a chegar (abre no mapa) */}
+        <div className={`localizacao ${localSalva ? 'localizacao--salva' : ''}`}>
+          {localSalva ? (
+            <>
+              <p className="localizacao__titulo">
+                <LocateFixed size={18} aria-hidden="true" /> Localização salva
+              </p>
+              <p className="localizacao__texto">
+                O entregador vai direto ao ponto
+                {localSalva.precisao ? ` (precisão de ${localSalva.precisao} m)` : ''}.
+                {localSalva.precisao > 150 && ' A precisão está baixa: se puder, salve de novo do lado de fora.'}
+              </p>
+              <div className="localizacao__acoes">
+                <a href={linkMapa(localSalva.latitude, localSalva.longitude)} target="_blank" rel="noopener noreferrer">
+                  Ver no mapa
+                </a>
+                <button type="button" className="link-botao" onClick={salvarLocalizacao} disabled={localizando}>
+                  {localizando ? 'Atualizando…' : 'Atualizar'}
+                </button>
+                <button type="button" className="link-botao" onClick={removerLocalizacao}>
+                  Remover
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn-localizacao" onClick={salvarLocalizacao} disabled={localizando}>
+                <Crosshair size={18} aria-hidden="true" />
+                {localizando ? 'Pegando sua localização…' : 'Salvar a localização do meu endereço'}
+              </button>
+              <p className="localizacao__texto">
+                {localDesatualizada
+                  ? 'Você mudou o endereço: salve a localização de novo (estando no endereço).'
+                  : 'Opcional. Use quando estiver no endereço de entrega: ajuda o entregador a chegar.'}
+              </p>
+            </>
+          )}
+          {erroLocal && <p className="erro-inline" role="alert">{erroLocal}</p>}
         </div>
         </>
         )}
