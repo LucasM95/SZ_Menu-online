@@ -1830,3 +1830,204 @@ body {
   margin-top: 4px;
   font-weight: 600;
 }
+
+/* ---------- Localização do endereço (tela inicial) ---------- */
+.localizacao {
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--borda, #e7e5e4);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.localizacao--salva {
+  border-style: solid;
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.btn-localizacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 2px solid #1d4ed8;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.btn-localizacao:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.localizacao__titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 800;
+  color: #15803d;
+}
+
+.localizacao__texto {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave, #78716c);
+}
+
+.localizacao__acoes {
+  display: flex;
+  gap: 16px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.localizacao__acoes a,
+.link-botao {
+  color: #1d4ed8;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* ---------- Pagamento Pix (Woovi) na tela de sucesso ---------- */
+.pix {
+  width: 100%;
+  margin: 12px 0;
+  padding: 16px;
+  border-radius: 14px;
+  border: 2px solid #14b8a6;
+  background: #f0fdfa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.pix__topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+  color: #0f766e;
+}
+
+.pix__aviso {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.pix__qr {
+  width: 220px;
+  height: 220px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+.pix__rotulo {
+  align-self: flex-start;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--texto-suave, #78716c);
+}
+
+.pix__codigo {
+  width: 100%;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #99f6e4;
+  resize: none;
+  word-break: break-all;
+  background: #fff;
+}
+
+.pix__copiar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.pix__passos {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.pix__prazo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 800;
+  color: #0f766e;
+}
+
+.pix__prazo--fim {
+  color: #b91c1c;
+}
+
+.pix__esperando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave, #78716c);
+}
+
+.pix__bolinha {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #14b8a6;
+  animation: pix-pulsa 1.2s ease-in-out infinite;
+}
+
+@keyframes pix-pulsa {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.pix--pago,
+.pix--expirado {
+  flex-direction: row;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.pix--pago {
+  border-color: #22c55e;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.pix--expirado {
+  border-color: #f87171;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.pix--pago p,
+.pix--expirado p {
+  margin: 4px 0 0;
+  color: #44403c;
+}

@@ -274,3 +274,15 @@ export function salvarStorage(chave, valor) {
     /* modo anônimo ou armazenamento cheio: segue sem salvar */
   }
 }
+
+// Localização salva pelo cliente: só vale para o endereço e a cidade em que foi salva
+export function localizacaoDoEndereco(cliente) {
+  const loc = cliente?.localizacao;
+  if (!loc || typeof loc.latitude !== 'number' || typeof loc.longitude !== 'number') return null;
+  if ((loc.endereco || '') !== (cliente.ruaNumero || '').trim() || (loc.cidade || '') !== (cliente.cidade || '')) return null;
+  return loc;
+}
+
+export function linkMapa(latitude, longitude) {
+  return `https://www.google.com/maps/search/?api=1&query=${latitude.toFixed(6)},${longitude.toFixed(6)}`;
+}

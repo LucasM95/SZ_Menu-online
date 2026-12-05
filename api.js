@@ -94,3 +94,8 @@ export async function acompanharPedidos(digitos, incluir) {
     return []; // a consulta é um extra: se falhar, o site segue normal
   }
 }
+
+// Pix pago pelo site (Woovi): o site consulta até confirmar o pagamento
+export function consultarPix(idpedido, token) {
+  return request(`/pedidos/${idpedido}/pix?t=${encodeURIComponent(token)}`);
+}

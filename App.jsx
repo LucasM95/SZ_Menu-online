@@ -17,6 +17,7 @@ import {
   totalItem,
   trocoParaValor,
   validarPagamento,
+  localizacaoDoEndereco,
 } from './utils';
 
 import Header from './components/Header';
@@ -353,6 +354,11 @@ export default function App() {
         ruaNumero: cliente.ruaNumero.trim(),
         referencia: cliente.referencia.trim(),
       },
+      // Localização salva pelo cliente na tela inicial (só na entrega)
+      localizacao:
+        recebimento.modo === 'entrega' && localizacaoDoEndereco(cliente)
+          ? { latitude: cliente.localizacao.latitude, longitude: cliente.localizacao.longitude }
+          : null,
       itens: carrinho.map((i) =>
         i.promocaoId
           ? { promocao: i.promocaoId, quantidade: i.quantidade, observacao: (i.observacao || '').trim() }
@@ -386,6 +392,7 @@ export default function App() {
       setVersaoAcompanhamento((v) => v + 1);
       setPedidoFinalizado({
         id: resposta.idpedido,
+        pix: resposta.pix || null, // Pix pelo site: mostra o QR Code até confirmar
         whatsapp: resposta.whatsapp ? linkWhatsapp(resposta.whatsapp, mensagem) : null,
       });
       setCarrinho([]);
@@ -521,6 +528,8 @@ export default function App() {
         acompanhamento={pedidosEmCurso.find((p) => p.id === pedidoFinalizado?.id)}
         naMesa={recebimento.modo === 'mesa'}
         semTelefone={!cliente.telefone.replace(/\D/g, '')}
+        pix={pedidoFinalizado?.pix}
+        onPixPago={() => setVersaoAcompanhamento((v) => v + 1)}
         onNovoPedido={() => {
           setPedidoFinalizado(null);
           setEtapa('cardapio');
