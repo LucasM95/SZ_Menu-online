@@ -12,7 +12,7 @@ function tempo(segundos) {
 }
 
 // QR Code e "copia e cola" do Pix (Woovi). Consulta sozinho até o pagamento ser confirmado.
-export default function PagamentoPix({ pedidoId, pix, onPago }) {
+export default function PagamentoPix({ pedidoId, pix, onMudou }) {
   const [dados, setDados] = useState(pix);
   const [restante, setRestante] = useState(pix.segundosRestantes ?? null);
   const [copiado, setCopiado] = useState(false);
@@ -56,12 +56,13 @@ export default function PagamentoPix({ pedidoId, pix, onPago }) {
     return () => clearInterval(t);
   }, [status, restante == null]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Avisa a tela quando o pagamento é confirmado ou o prazo acaba
   useEffect(() => {
-    if (status === 'PAGO' && !avisado.current) {
-      avisado.current = true;
-      onPago?.();
+    if (status !== pix.status && avisado.current !== status) {
+      avisado.current = status;
+      onMudou?.(status);
     }
-  }, [status, onPago]);
+  }, [status, pix.status, onMudou]);
 
   const copiar = async () => {
     try {
@@ -82,7 +83,7 @@ export default function PagamentoPix({ pedidoId, pix, onPago }) {
         <CheckCircle size={28} aria-hidden="true" />
         <div>
           <strong>Pagamento confirmado!</strong>
-          <p>Recebemos seu Pix de {formatarMoeda(dados.valor)}. Seu pedido já foi para a loja.</p>
+          <p>Recebemos seu Pix de {formatarMoeda(dados.valor)}.</p>
         </div>
       </div>
     );
@@ -106,7 +107,6 @@ export default function PagamentoPix({ pedidoId, pix, onPago }) {
         <QrCode size={22} aria-hidden="true" />
         <strong>Pague {formatarMoeda(dados.valor)} com Pix</strong>
       </div>
-      <p className="pix__aviso">Seu pedido vai para a loja assim que o pagamento for confirmado.</p>
 
       {(qr || dados.qrCodeImage) && <img className="pix__qr" src={qr || dados.qrCodeImage} alt="QR Code do Pix" />}
 
