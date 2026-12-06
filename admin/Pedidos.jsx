@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Ban, Bike, CheckCheck, ChevronDown, Clock, MapPin, MessageCircle, Printer, QrCode, RefreshCw, Search, Undo2, X } from 'lucide-react';
+import { Ban, Bike, CheckCheck, ChevronDown, Clock, MapPin, MessageCircle, PackageCheck, Printer, QrCode, RefreshCw, Search, Undo2, X } from 'lucide-react';
 import { apenasDigitos, formatarMoeda, linkWhatsapp } from '../utils';
 import { listarPedidos, mudarStatusLote, mudarStatusPedido, pedidosCaixaLidos } from './adminApi';
 import { imprimirComanda } from './comanda';
@@ -100,7 +100,9 @@ function CartaoPedido({ pedido, novo, ocupado, onStatus, podeCancelar = true, se
           />
         )}
         <span className="adm-pedido__numero">#{pedido.id}</span>
-        <span className={`adm-tag ${emRota ? 'adm-tag--rota' : 'adm-tag--andamento'}`}>{pedido.status}</span>
+        <span className={`adm-tag ${emRota ? 'adm-tag--rota' : 'adm-tag--andamento'}`}>
+          {emRota && pedido.modo === 'retirada' ? 'Pronto p/ retirada' : pedido.status}
+        </span>
         {novo && <span className="adm-tag adm-tag--novo">Novo</span>}
         {pedido.hora && (
           <span className={`adm-pedido__tempo ${atrasado ? 'adm-pedido__tempo--atrasado' : ''}`}>
@@ -198,8 +200,18 @@ function CartaoPedido({ pedido, novo, ocupado, onStatus, podeCancelar = true, se
           <button type="button" className="adm-btn" disabled={ocupado} onClick={() => onStatus(pedido.id, 'Em andamento')}>
             <Undo2 size={16} aria-hidden="true" /> Voltar
           </button>
+        ) : pedido.modo === 'retirada' ? (
+          // Retirada: avisa o cliente que pode buscar (no site aparece "Pronto! Pode retirar")
+          <button
+            type="button"
+            className="adm-btn adm-btn--rota"
+            disabled={ocupado}
+            onClick={() => onStatus(pedido.id, 'Em rota de entrega')}
+          >
+            <PackageCheck size={16} aria-hidden="true" /> Pronto p/ retirada
+          </button>
         ) : pedido.modo && pedido.modo !== 'entrega' ? null : (
-          // Mesa e retirada não saem para entrega
+          // Mesa não sai para entrega
           <button
             type="button"
             className="adm-btn adm-btn--rota"
