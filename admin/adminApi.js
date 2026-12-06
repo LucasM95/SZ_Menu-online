@@ -113,3 +113,9 @@ export const criarSenhaPrimeiroAcesso = (tokenTroca, novaSenha, confirmacao) =>
 export const verPixConfig = (token) => request('/admin/pix', { token });
 export const salvarPixConfig = (token, appId, ativo) => request('/admin/pix', { method: 'PUT', body: { appId, ativo }, token });
 export const removerPixConfig = (token) => request('/admin/pix', { method: 'DELETE', token });
+
+// Checkbox "No site" da lista: mostra ou esconde sem abrir o editor
+export const mostrarProduto = (token, codproduto, visivel) =>
+  request(`/admin/produtos/${codproduto}/visivel`, { method: 'PUT', body: { visivel }, token });
+export const mostrarPromocao = (token, idpromocao, visivel) =>
+  request(`/admin/promocoes/${idpromocao}/visivel`, { method: 'PUT', body: { visivel }, token });

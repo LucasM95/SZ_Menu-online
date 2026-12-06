@@ -14,6 +14,8 @@ import {
   removerFotoPromocao,
   salvarGrupo,
   salvarProduto,
+  mostrarProduto,
+  mostrarPromocao,
   criarSenhaPrimeiroAcesso,
   salvarPromocao,
   salvarSessao,
@@ -393,6 +395,22 @@ function Editor({ tipo, item, token, onSalvo, onFechar, onSessaoExpirada }) {
 
 // ---------------------------------------------------------------- Aba de promoções
 
+// Checkbox "No site" na própria linha: marcado = aparece no cardápio, desmarcado = escondido
+function CheckNoSite({ marcado, salvando, onMudar, rotulo }) {
+  return (
+    <label className={`adm-nosite ${marcado ? 'adm-nosite--on' : ''}`} title={marcado ? 'Aparece no site (desmarque para esconder)' : 'Escondido do site (marque para mostrar)'}>
+      <input
+        type="checkbox"
+        checked={marcado}
+        disabled={salvando}
+        onChange={(e) => onMudar(e.target.checked)}
+        aria-label={`${rotulo}: mostrar no site`}
+      />
+      <span>No site</span>
+    </label>
+  );
+}
+
 function ListaPromocoes({ token, onSessaoExpirada }) {
   const [promos, setPromos] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -410,6 +428,23 @@ function ListaPromocoes({ token, onSessaoExpirada }) {
   const atualizar = (id, mudancas) =>
     setPromos((lista) => lista.map((p) => (p.idpromocao === id ? { ...p, ...mudancas } : p)));
 
+  // Checkbox "No site": muda na hora e recarrega a situação (no site / fora do dia...)
+  const [salvandoVis, setSalvandoVis] = useState(null);
+  const mudarVisivel = async (id, visivel) => {
+    setSalvandoVis(id);
+    atualizar(id, { visivel });
+    try {
+      await mostrarPromocao(token, id, visivel);
+      setPromos(await listarPromocoes(token));
+    } catch (err) {
+      atualizar(id, { visivel: !visivel });
+      if (err.status === 401) onSessaoExpirada();
+      else setErro(err.message);
+    } finally {
+      setSalvandoVis(null);
+    }
+  };
+
   if (carregando) return <p className="adm-suave">Carregando promoções…</p>;
   if (erro) return <p className="adm-erro">{erro}</p>;
   if (promos.length === 0) {
@@ -425,7 +460,8 @@ function ListaPromocoes({ token, onSessaoExpirada }) {
         {promos.map((p) => {
           const foto = p.foto || p.fotoAutomatica;
           return (
-            <li key={p.idpromocao} className={`adm-item ${aberta === p.idpromocao ? 'adm-item--aberto' : ''}`}>
+            <li key={p.idpromocao} className={`adm-item ${aberta === p.idpromocao ? 'adm-item--aberto' : ''} ${p.visivel ? '' : 'adm-item--escondido'}`}>
+              <div className="adm-item__linha">
               <button
                 type="button"
                 className="adm-item__resumo"
@@ -450,6 +486,13 @@ function ListaPromocoes({ token, onSessaoExpirada }) {
                 </div>
                 <Pencil size={16} className="adm-item__icone" aria-hidden="true" />
               </button>
+              <CheckNoSite
+                marcado={p.visivel !== false}
+                salvando={salvandoVis === p.idpromocao}
+                onMudar={(v) => mudarVisivel(p.idpromocao, v)}
+                rotulo={p.nome || p.nomePdv}
+              />
+              </div>
 
               {aberta === p.idpromocao && (
                 <Editor
@@ -514,6 +557,22 @@ function Painel({ sessao, onSair }) {
 
   const atualizar = (cod, mudancas) =>
     setProdutos((lista) => lista.map((p) => (p.codproduto === cod ? { ...p, ...mudancas } : p)));
+
+  // Checkbox "No site": mostra/esconde na hora; se falhar, volta como estava
+  const [salvandoVis, setSalvandoVis] = useState(null);
+  const mudarVisivel = async (cod, visivel) => {
+    setSalvandoVis(cod);
+    atualizar(cod, { visivel });
+    try {
+      await mostrarProduto(sessao.token, cod, visivel);
+    } catch (err) {
+      atualizar(cod, { visivel: !visivel });
+      if (err.status === 401) sessaoExpirada();
+      else setErro(err.message);
+    } finally {
+      setSalvandoVis(null);
+    }
+  };
 
   // Grupo inteiro "só na mesa" (ex.: cervejas)
   const [salvandoGrupo, setSalvandoGrupo] = useState(null);
@@ -630,7 +689,8 @@ function Painel({ sessao, onSair }) {
             </div>
             <ul>
               {itens.map((p) => (
-                <li key={p.codproduto} className={`adm-item ${aberto === p.codproduto ? 'adm-item--aberto' : ''}`}>
+                <li key={p.codproduto} className={`adm-item ${aberto === p.codproduto ? 'adm-item--aberto' : ''} ${p.visivel ? '' : 'adm-item--escondido'}`}>
+                  <div className="adm-item__linha">
                   <button
                     type="button"
                     className="adm-item__resumo"
@@ -664,6 +724,13 @@ function Painel({ sessao, onSair }) {
                     </div>
                     <Pencil size={16} className="adm-item__icone" aria-hidden="true" />
                   </button>
+                  <CheckNoSite
+                    marcado={p.visivel}
+                    salvando={salvandoVis === p.codproduto}
+                    onMudar={(v) => mudarVisivel(p.codproduto, v)}
+                    rotulo={p.nome || p.nomePdv}
+                  />
+                  </div>
 
                   {aberto === p.codproduto && (
                     <Editor
