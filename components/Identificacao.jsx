@@ -61,8 +61,10 @@ export default function Identificacao({
         setLocalizando(false);
         setErroLocal(
           err.code === 1
-            ? 'Você não permitiu a localização. Libere nas configurações do navegador para usar.'
-            : 'Não consegui pegar a localização agora. Tente de novo, de preferência fora de casa ou perto da janela.'
+            ? 'O navegador bloqueou a localização. Toque no cadeado (ou nos 3 pontinhos) ao lado do endereço do site › Permissões › Localização › Permitir, e toque aqui de novo.'
+            : err.code === 2
+              ? 'A localização do celular está desligada. Ligue o GPS (Localização) nas configurações e toque aqui de novo.'
+              : 'Não consegui pegar a localização agora. Tente de novo, de preferência fora de casa ou perto da janela.'
         );
       },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
@@ -140,6 +142,15 @@ export default function Identificacao({
     }
     if (modo === 'entrega' && cliente.ruaNumero.trim().length < 3) {
       setErro('Digite a rua e o número para a entrega.');
+      return;
+    }
+    // Entrega: a localização do endereço é obrigatória (o entregador vai direto ao ponto)
+    if (modo === 'entrega' && !localSalva) {
+      setErro(
+        localDesatualizada
+          ? 'Você mudou o endereço: toque em "Salvar a localização do meu endereço" de novo.'
+          : 'Toque em "Salvar a localização do meu endereço" para continuar.'
+      );
       return;
     }
     setErro('');
@@ -335,7 +346,7 @@ export default function Identificacao({
               <p className="localizacao__texto">
                 {localDesatualizada
                   ? 'Você mudou o endereço: salve a localização de novo (estando no endereço).'
-                  : 'Opcional. Use quando estiver no endereço de entrega: ajuda o entregador a chegar.'}
+                  : 'Obrigatório para entrega. Salve estando no endereço: o entregador vai direto ao ponto.'}
               </p>
             </>
           )}

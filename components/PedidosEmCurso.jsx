@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Ban, Bike, ChefHat, ChevronDown, Clock, MessageCircle, PartyPopper, Store, UtensilsCrossed } from 'lucide-react';
+import { Ban, Bike, ChefHat, ChevronDown, Clock, MessageCircle, PackageCheck, PartyPopper, Store, UtensilsCrossed } from 'lucide-react';
 import { formatarMoeda, linkWhatsapp } from '../utils';
 
 const PASSOS = {
   entrega: ['Recebido', 'Em preparo', 'Saiu para entrega', 'Entregue'],
-  retirada: ['Recebido', 'Em preparo', 'Retirado'],
+  retirada: ['Recebido', 'Em preparo', 'Pronto para retirada', 'Retirado'],
   mesa: [], // mesa: só mostra que a loja recebeu (sem etapas)
 };
 
@@ -31,11 +31,15 @@ function situacao(pedido) {
   if (status === 'em rota de entrega' && modo === 'entrega') {
     return { titulo: 'Saiu para entrega', Icone: Bike, nivel: 2 };
   }
+  // Retirada: o "Saiu p/ entrega" do PDV (ou "Pronto p/ retirada" do painel) avisa que está pronto
+  if (status === 'em rota de entrega' && modo === 'retirada') {
+    return { titulo: 'Pronto! Pode retirar no balcão', Icone: PackageCheck, nivel: 2 };
+  }
   if (!pedido.recebido) {
     return { titulo: 'Aguardando a loja', Icone: Clock, nivel: 0, pendente: true };
   }
   return {
-    titulo: modo === 'retirada' ? 'Em preparo · retire no balcão' : 'Em preparo',
+    titulo: modo === 'retirada' ? 'Em preparo · avisaremos quando estiver pronto' : 'Em preparo',
     Icone: modo === 'retirada' ? Store : ChefHat,
     nivel: 1,
   };
