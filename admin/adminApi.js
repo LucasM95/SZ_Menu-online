@@ -119,3 +119,9 @@ export const mostrarProduto = (token, codproduto, visivel) =>
   request(`/admin/produtos/${codproduto}/visivel`, { method: 'PUT', body: { visivel }, token });
 export const mostrarPromocao = (token, idpromocao, visivel) =>
   request(`/admin/promocoes/${idpromocao}/visivel`, { method: 'PUT', body: { visivel }, token });
+
+// Unidade mãe (Guapó): as outras lojas aproveitam nome, descrição, foto e seção dos produtos dela
+export const verUnidadeMae = (token) => request('/admin/vinculo/mae', { token });
+export const vincularProduto = (token, codproduto, codMae) =>
+  request(`/admin/produtos/${codproduto}/vinculo`, { method: 'PUT', body: { codMae }, token });
+export const vincularAutomatico = (token) => request('/admin/vinculo/automatico', { method: 'POST', token });

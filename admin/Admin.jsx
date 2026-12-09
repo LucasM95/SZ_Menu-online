@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ClipboardList, EyeOff, Store, ImageOff, LogOut, Pencil, Search, Tag, Trash2, Upload, UtensilsCrossed, X } from 'lucide-react';
+import { Check, ClipboardList, EyeOff, Link2, Store, ImageOff, LogOut, Pencil, Search, Tag, Trash2, Upload, UtensilsCrossed, X } from 'lucide-react';
 import { carregarEmpresas } from '../api';
 import { formatarMoeda, fotoUrl } from '../utils';
 import {
@@ -15,6 +15,9 @@ import {
   salvarGrupo,
   salvarProduto,
   mostrarProduto,
+  verUnidadeMae,
+  vincularProduto,
+  vincularAutomatico,
   mostrarPromocao,
   criarSenhaPrimeiroAcesso,
   salvarPromocao,
@@ -205,8 +208,63 @@ function Login({ onEntrar }) {
 
 // tipo "produto": nome, descrição, seção, ordem, visível e foto
 // tipo "promocao": nome, descrição, ordem, visível e foto
-function Editor({ tipo, item, token, onSalvo, onFechar, onSessaoExpirada }) {
+// Escolha do produto da unidade mãe (outras lojas): usa nome, descrição, foto e seção dele
+function VinculoMae({ item, mae, token, onVinculado, onSessaoExpirada }) {
+  const [valor, setValor] = useState(item.vinculo ?? '');
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState('');
+  const opcoes = useMemo(
+    () => [...mae.produtos].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+    [mae.produtos]
+  );
+
+  const mudar = async (e) => {
+    const novo = e.target.value === '' ? null : Number(e.target.value);
+    setValor(novo ?? '');
+    setOcupado(true);
+    setErro('');
+    try {
+      await vincularProduto(token, item.codproduto, novo);
+      onVinculado();
+    } catch (err) {
+      setValor(item.vinculo ?? '');
+      if (err.status === 401) onSessaoExpirada();
+      else setErro(err.message);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <div className={`adm-vinculo ${item.vinculo ? 'adm-vinculo--on' : ''}`}>
+      <label htmlFor={`vinc-${item.codproduto}`}>
+        <Link2 size={15} aria-hidden="true" /> Usar foto e descrição de {mae.cidadeMae}
+      </label>
+      <select id={`vinc-${item.codproduto}`} value={valor} disabled={ocupado} onChange={mudar}>
+        <option value="">Não vincular (usar os dados desta loja)</option>
+        {opcoes.map((p) => (
+          <option key={p.codproduto} value={p.codproduto}>
+            {p.nome}
+            {p.foto ? '' : ' (sem foto)'} · PDV: {p.nomePdv}
+          </option>
+        ))}
+      </select>
+      {item.vinculo ? (
+        <p className="adm-dica">
+          Nome, descrição, foto e seção vêm de {mae.cidadeMae}: mudou lá, muda aqui. Preço, ordem, "mostrar no site" e
+          "só na mesa" continuam desta loja.
+        </p>
+      ) : (
+        <p className="adm-dica">Escolha o mesmo produto de {mae.cidadeMae} para não precisar subir foto e descrição de novo.</p>
+      )}
+      {erro && <p className="adm-erro">{erro}</p>}
+    </div>
+  );
+}
+
+function Editor({ tipo, item, token, onSalvo, onFechar, onSessaoExpirada, mae = null, onVinculado }) {
   const ehPromo = tipo === 'promocao';
+  const herdado = !ehPromo && Boolean(item.vinculo); // vinculado à unidade mãe
   const id = ehPromo ? item.idpromocao : item.codproduto;
   const [form, setForm] = useState({
     nome: item.nome,
@@ -289,6 +347,9 @@ function Editor({ tipo, item, token, onSalvo, onFechar, onSessaoExpirada }) {
 
   return (
     <div className="adm-editor">
+      {!ehPromo && mae && !mae.ehMae && mae.produtos.length > 0 && (
+        <VinculoMae item={item} mae={mae} token={token} onVinculado={onVinculado} onSessaoExpirada={onSessaoExpirada} />
+      )}
       <div className="adm-editor__foto">
         <div className="adm-foto adm-foto--grande">
           {fotoUrl(fotoExibida) ? <img src={fotoUrl(fotoExibida)} alt="" /> : <ImageOff size={28} aria-hidden="true" />}
@@ -297,10 +358,12 @@ function Editor({ tipo, item, token, onSalvo, onFechar, onSessaoExpirada }) {
           <p className="adm-dica">Sem foto própria: o site usa a foto do primeiro lanche do combo.</p>
         )}
         <input ref={arquivoRef} type="file" accept="image/*" hidden onChange={trocarFoto} />
+        {!herdado && (
         <button type="button" className="adm-btn" onClick={() => arquivoRef.current?.click()} disabled={ocupado}>
           <Upload size={16} aria-hidden="true" /> {foto ? 'Trocar foto' : 'Enviar foto'}
         </button>
-        {foto && (
+        )}
+        {foto && !herdado && (
           <button type="button" className="adm-btn adm-btn--perigo" onClick={tirarFoto} disabled={ocupado}>
             <Trash2 size={16} aria-hidden="true" /> Remover
           </button>
@@ -316,6 +379,7 @@ function Editor({ tipo, item, token, onSalvo, onFechar, onSessaoExpirada }) {
           maxLength={150}
           placeholder={sugestaoNome(item.nomePdv)}
           onChange={campo('nome')}
+          disabled={herdado}
         />
 
         <label htmlFor={`d-${pfx}`}>{ehPromo ? 'Chamada da promoção' : 'Descrição (ingredientes)'}</label>
@@ -324,6 +388,7 @@ function Editor({ tipo, item, token, onSalvo, onFechar, onSessaoExpirada }) {
           rows={3}
           maxLength={ehPromo ? 300 : 500}
           value={form.descricao}
+          disabled={herdado}
           placeholder={
             ehPromo
               ? `Vazio mostra os itens: ${item.itens || 'itens do combo'}`
@@ -343,6 +408,7 @@ function Editor({ tipo, item, token, onSalvo, onFechar, onSessaoExpirada }) {
                 placeholder="Ex.: Artesanais"
                 list="adm-secoes"
                 onChange={campo('secao')}
+                disabled={herdado}
               />
             </div>
           )}
@@ -533,14 +599,41 @@ function Painel({ sessao, onSair }) {
 
   const sessaoExpirada = () => onSair('Sua sessão expirou. Entre novamente.');
 
+  // Unidade mãe (Guapó): as outras lojas vinculam os produtos e aproveitam foto e descrição
+  const [mae, setMae] = useState(null);
+  const [vinculando, setVinculando] = useState(false);
+  const [resultadoVinculo, setResultadoVinculo] = useState(null);
+
+  const recarregarProdutos = () =>
+    listarProdutos(sessao.token)
+      .then(setProdutos)
+      .catch((err) => (err.status === 401 ? sessaoExpirada() : setErro(err.message)));
+
   useEffect(() => {
     if (!podeCardapio) return;
     listarProdutos(sessao.token)
       .then(setProdutos)
       .catch((err) => (err.status === 401 ? sessaoExpirada() : setErro(err.message)))
       .finally(() => setCarregando(false));
+    verUnidadeMae(sessao.token)
+      .then(setMae)
+      .catch(() => setMae(null)); // sem a unidade mãe: só não mostra a opção
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessao.token]);
+
+  const vincularTudo = async () => {
+    if (!window.confirm(`Vincular a ${mae.cidadeMae} todos os produtos desta loja com o mesmo nome no PDV?`)) return;
+    setVinculando(true);
+    try {
+      setResultadoVinculo(await vincularAutomatico(sessao.token));
+      await recarregarProdutos();
+    } catch (err) {
+      if (err.status === 401) sessaoExpirada();
+      else setErro(err.message);
+    } finally {
+      setVinculando(false);
+    }
+  };
 
   const secoes = useMemo(() => [...new Set(produtos.map((p) => p.secao).filter(Boolean))].sort(), [produtos]);
 
@@ -667,6 +760,42 @@ function Painel({ sessao, onSair }) {
           ))}
         </datalist>
 
+        {mae && !mae.ehMae && mae.produtos.length > 0 && produtos.length > 0 && (
+          <section className="adm-mae">
+            <div className="adm-mae__topo">
+              <Link2 size={18} aria-hidden="true" />
+              <strong>Fotos e descrições de {mae.cidadeMae}</strong>
+              <span className="adm-mae__conta">
+                {produtos.filter((p) => p.vinculo).length} de {produtos.length} produtos vinculados
+              </span>
+            </div>
+            <p className="adm-dica">
+              Produto vinculado usa o nome, a descrição, a foto e a seção de {mae.cidadeMae} (a unidade mãe). Para vincular um
+              produto, abra-o e escolha o par em "Usar foto e descrição de {mae.cidadeMae}".
+            </p>
+            <button type="button" className="adm-btn adm-btn--primario" disabled={vinculando} onClick={vincularTudo}>
+              {vinculando ? 'Vinculando…' : 'Vincular automaticamente pelo nome do PDV'}
+            </button>
+            {resultadoVinculo && (
+              <div className="adm-mae__resultado" role="status">
+                <p>
+                  <strong>{resultadoVinculo.vinculados} vinculado(s) agora</strong>
+                  {resultadoVinculo.jaVinculados > 0 && ` · ${resultadoVinculo.jaVinculados} já estavam`}
+                  {resultadoVinculo.semPar.length > 0 && ` · ${resultadoVinculo.semPar.length} sem par com o mesmo nome:`}
+                </p>
+                {resultadoVinculo.semPar.length > 0 && (
+                  <p className="adm-suave">
+                    {resultadoVinculo.semPar.map((p) => p.nomePdv).join(', ')}. Abra cada um e escolha o par à mão.
+                  </p>
+                )}
+                <button type="button" className="adm-link" onClick={() => setResultadoVinculo(null)}>
+                  Fechar
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
         {carregando && <p className="adm-suave">Carregando produtos…</p>}
         {erro && <p className="adm-erro">{erro}</p>}
         {!carregando && !erro && grupos.length === 0 && <p className="adm-suave">Nenhum produto encontrado.</p>}
@@ -716,6 +845,16 @@ function Painel({ sessao, onSair }) {
                             <EyeOff size={12} aria-hidden="true" /> Escondido
                           </span>
                         )}
+                        {p.vinculo && mae && (
+                          <span className="adm-tag adm-tag--vinculo">
+                            <Link2 size={12} aria-hidden="true" /> De {mae.cidadeMae}
+                          </span>
+                        )}
+                        {p.usadoPorLojas > 0 && (
+                          <span className="adm-tag adm-tag--vinculo">
+                            Usado em {p.usadoPorLojas} loja{p.usadoPorLojas > 1 ? 's' : ''}
+                          </span>
+                        )}
                         {p.adicional && <span className="adm-tag">Adicional</span>}
                         {(p.soMesa || p.grupoSoMesa) && <span className="adm-tag adm-tag--mesa">Só na mesa</span>}
                         {p.secao && <span className="adm-tag">{p.secao}</span>}
@@ -734,12 +873,15 @@ function Painel({ sessao, onSair }) {
 
                   {aberto === p.codproduto && (
                     <Editor
+                      key={`${p.codproduto}-${p.vinculo ?? ''}`} // vinculou/desvinculou: recarrega os campos
                       tipo="produto"
                       item={p}
                       token={sessao.token}
                       onSalvo={(m) => atualizar(p.codproduto, m)}
                       onFechar={() => setAberto(null)}
                       onSessaoExpirada={sessaoExpirada}
+                      mae={mae}
+                      onVinculado={recarregarProdutos}
                     />
                   )}
                 </li>
