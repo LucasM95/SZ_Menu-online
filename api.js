@@ -14,9 +14,9 @@ function mensagemDeErro(data, status) {
 // 60s cobre o "acordar" do Render no plano gratuito; depois disso, desiste e mostra erro
 const TEMPO_LIMITE_MS = 60000;
 
-export async function request(path, { method = 'GET', body, token } = {}) {
+export async function request(path, { method = 'GET', body, token, tempoLimite = TEMPO_LIMITE_MS } = {}) {
   const controle = new AbortController();
-  const timer = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
+  const timer = setTimeout(() => controle.abort(), tempoLimite);
 
   let res;
   try {
@@ -31,10 +31,13 @@ export async function request(path, { method = 'GET', body, token } = {}) {
     });
   } catch (err) {
     console.error(`[API] Falha em ${method} ${API_URL}${path}:`, err);
-    if (err.name === 'AbortError') {
-      throw new Error('O servidor demorou demais para responder. Tente novamente.');
-    }
-    throw new Error('Sem conexão com o servidor. Verifique sua internet e tente novamente.');
+    const falha = new Error(
+      err.name === 'AbortError'
+        ? 'O servidor demorou demais para responder. Tente novamente.'
+        : 'Sem conexão com o servidor. Verifique sua internet e tente novamente.'
+    );
+    falha.semResposta = true; // não sabemos se o servidor recebeu
+    throw falha;
   } finally {
     clearTimeout(timer);
   }
@@ -81,8 +84,41 @@ export async function buscarCliente(digitos) {
   }
 }
 
-export function enviarPedido(payload) {
-  return request('/pedidos', { method: 'POST', body: payload });
+// Chave do envio: o mesmo pedido (mesmo conteúdo) reenviado usa a mesma chave,
+// e o servidor devolve o pedido já gravado em vez de criar outro.
+let envioAtual = { conteudo: null, chave: null };
+
+function novaChave() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+export async function enviarPedido(payload) {
+  const conteudo = JSON.stringify(payload);
+  if (envioAtual.conteudo !== conteudo) envioAtual = { conteudo, chave: novaChave() };
+  const corpo = { ...payload, chaveEnvio: envioAtual.chave };
+
+  // Se a resposta não chegar (servidor acordando, internet oscilando), tenta de novo
+  // sozinho com a mesma chave: não duplica o pedido.
+  const TENTATIVAS = 3;
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      const resposta = await request('/pedidos', { method: 'POST', body: corpo, tempoLimite: 45000 });
+      envioAtual = { conteudo: null, chave: null };
+      return resposta;
+    } catch (err) {
+      if (!err.semResposta || tentativa >= TENTATIVAS) {
+        if (err.semResposta) {
+          err.message =
+            'Não conseguimos confirmar o envio do seu pedido. Toque em enviar de novo: se ele já tiver chegado, não será duplicado.';
+        }
+        throw err;
+      }
+      await esperar(2000);
+    }
+  }
 }
 
 // Pedidos em curso de um WhatsApp (status, itens e total; sem dados pessoais)
