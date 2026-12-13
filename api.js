@@ -67,6 +67,7 @@ export async function carregarEmpresas() {
     horarios: e.horarios || [],
     permiteRetirada: Boolean(e.permiteRetirada), // retirada no balcão
     mesas: e.mesas || 0, // 0 = sem pedido na mesa
+    bairros: Array.isArray(e.bairros) ? e.bairros : [], // vazio = sem lista de bairros (taxa padrão)
   }));
 }
 

@@ -193,8 +193,8 @@ export function descreverRecebimento(recebimento, cliente) {
   }
   return {
     titulo: 'Entrega',
-    detalhe: `${cliente.ruaNumero}, ${cliente.cidade}`,
-    rotuloTaxa: `Entrega (${cliente.cidade})`,
+    detalhe: `${enderecoComBairro(cliente)}, ${cliente.cidade}`,
+    rotuloTaxa: `Entrega (${cliente.bairroNome || cliente.cidade})`,
   };
 }
 
@@ -229,7 +229,7 @@ export function montarMensagemWhatsapp({
     if (recebimento.modo === 'retirada') {
       linhas.push(`*RETIRADA NO BALCÃO* (${cliente.cidade})`);
     } else {
-      linhas.push(`*Endereço:* ${cliente.ruaNumero}, ${cliente.cidade}`);
+      linhas.push(`*Endereço:* ${enderecoComBairro(cliente)}, ${cliente.cidade}`);
       if (cliente.referencia) linhas.push(`*Referência:* ${cliente.referencia}`);
     }
   }
@@ -285,4 +285,35 @@ export function localizacaoDoEndereco(cliente) {
 
 export function linkMapa(latitude, longitude) {
   return `https://www.google.com/maps/search/?api=1&query=${latitude.toFixed(6)},${longitude.toFixed(6)}`;
+}
+
+
+// ---------- Bairros com taxa própria (lista vem do PDV de cada loja) ----------
+
+export const BAIRRO_FORA_DA_LISTA = 0;
+export const NOME_FORA_DA_LISTA = 'Outro bairro';
+
+/** A loja usa lista de bairros? (sem lista, a taxa padrão vale para todos) */
+export const lojaTemBairros = (loja) => Boolean(loja?.bairros?.length);
+
+/** Bairro escolhido pelo cliente na loja ({ id, nome, taxa }), ou null se nenhum válido. */
+export function bairroEscolhido(loja, bairroId) {
+  if (!lojaTemBairros(loja) || bairroId === '' || bairroId == null) return null;
+  const id = Number(bairroId);
+  if (id === BAIRRO_FORA_DA_LISTA) return { id, nome: NOME_FORA_DA_LISTA, taxa: loja.taxa };
+  return loja.bairros.find((b) => b.id === id) || null;
+}
+
+/** Mantém o bairro salvo só se ainda existir na loja da cidade escolhida. */
+export function ajustarBairro(cliente, lojas) {
+  const loja = (lojas || []).find((l) => l.nome === cliente.cidade);
+  const bairro = bairroEscolhido(loja, cliente.bairroId);
+  if (bairro) return bairro.nome === cliente.bairroNome ? cliente : { ...cliente, bairroNome: bairro.nome };
+  return cliente.bairroId === '' && !cliente.bairroNome ? cliente : { ...cliente, bairroId: '', bairroNome: '' };
+}
+
+/** "Rua 10, Setor Sul" (o bairro entra quando a loja usa a lista). */
+export function enderecoComBairro(cliente) {
+  const rua = (cliente.ruaNumero || '').trim();
+  return cliente.bairroNome ? `${rua}, ${cliente.bairroNome}` : rua;
 }

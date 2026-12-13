@@ -18,6 +18,8 @@ import {
   trocoParaValor,
   validarPagamento,
   localizacaoDoEndereco,
+  ajustarBairro,
+  bairroEscolhido,
 } from './utils';
 
 import Header from './components/Header';
@@ -31,7 +33,7 @@ import Revisao from './components/Revisao';
 import Sucesso from './components/Sucesso';
 import PedidosEmCurso from './components/PedidosEmCurso';
 
-const CLIENTE_VAZIO = { telefone: '', nome: '', cidade: '', ruaNumero: '', referencia: '' };
+const CLIENTE_VAZIO = { telefone: '', nome: '', cidade: '', ruaNumero: '', referencia: '', bairroId: '', bairroNome: '' };
 
 function lerClienteSalvo() {
   const salvo = lerStorage('sdz-cliente', null);
@@ -117,7 +119,7 @@ export default function App() {
         setRecebimento({ modo: 'mesa', mesa: link.mesa, mesaFixa: true, mesaToken: link.token });
       } else {
         // O cliente escolhe a cidade (ela define a filial e a taxa); só mantém a salva se ainda existir
-        setCliente((c) => (lista.some((cid) => cid.nome === c.cidade) ? c : { ...c, cidade: '' }));
+        setCliente((c) => ajustarBairro(lista.some((cid) => cid.nome === c.cidade) ? c : { ...c, cidade: '' }, lista));
       }
       setStatusCidades('ok');
     } catch (err) {
@@ -172,7 +174,8 @@ export default function App() {
       if (!confirmou) return;
       setCarrinho([]);
     }
-    setCliente((c) => ({ ...c, cidade: nome }));
+    // Cada loja tem a sua lista de bairros: trocar de cidade pede o bairro de novo
+    setCliente((c) => (c.cidade === nome ? c : { ...c, cidade: nome, bairroId: '', bairroNome: '' }));
   };
 
   // ---------- Acompanhamento de pedidos ----------
@@ -261,7 +264,9 @@ export default function App() {
       : descreverPagamento(pagamento, dados?.tiposPagamento || [], total);
 
   // Retirada e mesa não pagam entrega
-  const taxaEntrega = recebimento.modo === 'entrega' ? cidadeAtual?.taxa ?? 0 : 0;
+  // Entrega: o bairro escolhido define a taxa (sem lista ou bairro sem taxa própria = taxa da loja)
+  const bairroAtual = bairroEscolhido(cidadeAtual, cliente.bairroId);
+  const taxaEntrega = recebimento.modo === 'entrega' ? bairroAtual?.taxa ?? cidadeAtual?.taxa ?? 0 : 0;
   const total = arredondar(subtotal + taxaEntrega);
 
   // ---------- Carrinho ----------
@@ -353,6 +358,7 @@ export default function App() {
         cidade: cliente.cidade,
         ruaNumero: cliente.ruaNumero.trim(),
         referencia: cliente.referencia.trim(),
+        bairroId: recebimento.modo === 'entrega' && bairroAtual ? bairroAtual.id : null,
       },
       // Localização salva pelo cliente na tela inicial (só na entrega)
       localizacao:
