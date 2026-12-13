@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bike, Crosshair, Home, LocateFixed, MapPin, Navigation, Phone, Store, User, UtensilsCrossed } from 'lucide-react';
+import { ArrowRight, Bike, Crosshair, LocateFixed, MapPin, Navigation, Phone, Store, User, UtensilsCrossed } from 'lucide-react';
 import logoImg from '../assets/logo.png';
+import BairroBusca from './BairroBusca';
 import { buscarCliente } from '../api';
 import {
-  BAIRRO_FORA_DA_LISTA,
   apenasDigitos,
   bairroEscolhido,
   linkMapa,
@@ -233,7 +233,7 @@ export default function Identificacao({
       return;
     }
     if (usaBairros && !bairro) {
-      falhar('bairro', 'Escolha o seu bairro.');
+      falhar('bairro', 'Escolha o seu bairro na lista.');
       return;
     }
     if (modo === 'entrega' && cliente.ruaNumero.trim().length < 3) {
@@ -394,24 +394,12 @@ export default function Identificacao({
         {usaBairros && (
           <div className="campo">
             <label className="campo__rotulo" htmlFor="bairro">Bairro</label>
-            <div className="campo__input-wrap">
-              <Home size={18} className="campo__icone" aria-hidden="true" />
-              <select
-                id="bairro"
-                className={`input input--icone input--select ${bairro ? '' : 'input--vazio'}${comErro('bairro')}`}
-                aria-invalid={campoErro === 'bairro' || undefined}
-                value={bairro ? String(bairro.id) : ''}
-                onChange={escolherBairro}
-              >
-                <option value="">Escolha o seu bairro</option>
-                {loja.bairros.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.nome}
-                  </option>
-                ))}
-                <option value={BAIRRO_FORA_DA_LISTA}>Meu bairro não está na lista</option>
-              </select>
-            </div>
+            <BairroBusca
+              bairros={loja.bairros}
+              selecionado={bairro}
+              onEscolher={(valor) => escolherBairro({ target: { value: valor } })}
+              erro={campoErro === 'bairro'}
+            />
           </div>
         )}
 
