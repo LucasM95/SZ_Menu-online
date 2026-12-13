@@ -2091,3 +2091,20 @@ body {
   margin-top: 8px;
   font-weight: 600;
 }
+
+/* Campo com erro: borda vermelha até ser corrigido */
+.input.input--erro,
+.input.input--erro:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+}
+
+.cidades--erro {
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px #dc2626, 0 0 0 5px rgba(220, 38, 38, 0.18);
+}
+
+.localizacao.localizacao--erro {
+  border: 2px solid #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+}
