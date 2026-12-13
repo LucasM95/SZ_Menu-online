@@ -1,8 +1,16 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, Bike, Crosshair, LocateFixed, MapPin, Navigation, Phone, Store, User, UtensilsCrossed } from 'lucide-react';
+import { ArrowRight, Bike, Crosshair, Home, LocateFixed, MapPin, Navigation, Phone, Store, User, UtensilsCrossed } from 'lucide-react';
 import logoImg from '../assets/logo.png';
 import { buscarCliente } from '../api';
-import { apenasDigitos, linkMapa, localizacaoDoEndereco, mascaraTelefone } from '../utils';
+import {
+  BAIRRO_FORA_DA_LISTA,
+  apenasDigitos,
+  bairroEscolhido,
+  linkMapa,
+  localizacaoDoEndereco,
+  lojaTemBairros,
+  mascaraTelefone,
+} from '../utils';
 
 const MODOS = {
   entrega: { nome: 'Entrega', Icone: Bike },
@@ -88,6 +96,15 @@ export default function Identificacao({
 
   const atualizar = (campo) => (e) => setCliente((c) => ({ ...c, [campo]: e.target.value }));
 
+  // Bairro (lojas com lista de bairros): define a taxa de entrega
+  const usaBairros = modo === 'entrega' && lojaTemBairros(loja);
+  const bairro = bairroEscolhido(loja, cliente.bairroId);
+  const escolherBairro = (e) => {
+    const valor = e.target.value;
+    const achado = bairroEscolhido(loja, valor);
+    setCliente((c) => ({ ...c, bairroId: achado ? achado.id : '', bairroNome: achado ? achado.nome : '' }));
+  };
+
   const alterarTelefone = async (e) => {
     const telefone = mascaraTelefone(e.target.value);
     setCliente((c) => ({ ...c, telefone }));
@@ -105,12 +122,19 @@ export default function Identificacao({
         if (apenasDigitos(c.telefone) !== digitos) return c;
         const preencherEndereco = !c.ruaNumero.trim() && achado.ruaNumero;
         const cidadeValida = cidades.some((cid) => cid.nome === achado.cidade);
+        const cidadeFinal = preencherEndereco && cidadeValida ? achado.cidade : c.cidade;
+        // Bairro do último pedido, se ainda existir na loja dessa cidade
+        const bairroSalvo =
+          c.bairroId === '' || c.bairroId == null
+            ? bairroEscolhido(cidades.find((cid) => cid.nome === cidadeFinal), achado.bairroId)
+            : null;
         return {
           ...c,
+          ...(bairroSalvo ? { bairroId: bairroSalvo.id, bairroNome: bairroSalvo.nome } : {}),
           nome: c.nome.trim() ? c.nome : achado.nome || '',
           ruaNumero: preencherEndereco ? achado.ruaNumero : c.ruaNumero,
           referencia: preencherEndereco && !c.referencia.trim() ? achado.referencia || '' : c.referencia,
-          cidade: preencherEndereco && cidadeValida ? achado.cidade : c.cidade,
+          cidade: cidadeFinal,
         };
       });
     } catch {
@@ -138,6 +162,10 @@ export default function Identificacao({
     }
     if (!naMesa && cliente.nome.trim().length < 2) {
       setErro('Digite seu nome.');
+      return;
+    }
+    if (usaBairros && !bairro) {
+      setErro('Escolha o seu bairro.');
       return;
     }
     if (modo === 'entrega' && cliente.ruaNumero.trim().length < 3) {
@@ -278,6 +306,29 @@ export default function Identificacao({
 
         {modo === 'entrega' && (
         <>
+        {usaBairros && (
+          <div className="campo">
+            <label className="campo__rotulo" htmlFor="bairro">Bairro</label>
+            <div className="campo__input-wrap">
+              <Home size={18} className="campo__icone" aria-hidden="true" />
+              <select
+                id="bairro"
+                className={`input input--icone input--select ${bairro ? '' : 'input--vazio'}`}
+                value={bairro ? String(bairro.id) : ''}
+                onChange={escolherBairro}
+              >
+                <option value="">Escolha o seu bairro</option>
+                {loja.bairros.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.nome}
+                  </option>
+                ))}
+                <option value={BAIRRO_FORA_DA_LISTA}>Meu bairro não está na lista</option>
+              </select>
+            </div>
+          </div>
+        )}
+
         <div className="campo">
           <label className="campo__rotulo" htmlFor="rua">Rua e número</label>
           <div className="campo__input-wrap">
