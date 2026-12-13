@@ -83,6 +83,35 @@ export default function Identificacao({
     setErroLocal('');
     setCliente((c) => ({ ...c, localizacao: null }));
   };
+
+  // Entregar em outro endereço: guarda o de casa e libera os campos para o novo (sem localização)
+  const alternarOutroEndereco = (e) => {
+    const marcado = e.target.checked;
+    setErro('');
+    setErroLocal('');
+    setCliente((c) => {
+      if (marcado) {
+        const { ruaNumero, referencia, bairroId, bairroNome, localizacao } = c;
+        return {
+          ...c,
+          outroEndereco: true,
+          enderecoCasa: { ruaNumero, referencia, bairroId, bairroNome, localizacao: localizacao || null },
+          ruaNumero: '',
+          referencia: '',
+          bairroId: '',
+          bairroNome: '',
+          localizacao: null,
+        };
+      }
+      return { ...c, ...(c.enderecoCasa || {}), outroEndereco: false, enderecoCasa: null };
+    });
+  };
+
+  // Não conseguiu salvar a localização: pode seguir sem ela (referência passa a ser obrigatória)
+  const seguirSemLocalizacao = () => {
+    setErroLocal('');
+    setCliente((c) => ({ ...c, semLocalizacao: true }));
+  };
   const loja = cidades.find((c) => c.nome === cliente.cidade);
   const modo = recebimento.modo;
   const naMesa = modo === 'mesa';
@@ -98,6 +127,9 @@ export default function Identificacao({
 
   // Bairro (lojas com lista de bairros): define a taxa de entrega
   const usaBairros = modo === 'entrega' && lojaTemBairros(loja);
+  const outroEndereco = modo === 'entrega' && Boolean(cliente.outroEndereco);
+  // Sem localização (outro endereço ou não conseguiu salvar): a referência vira obrigatória
+  const semLocal = modo === 'entrega' && !localSalva && (outroEndereco || Boolean(cliente.semLocalizacao));
   const bairro = bairroEscolhido(loja, cliente.bairroId);
   const escolherBairro = (e) => {
     const valor = e.target.value;
@@ -172,8 +204,13 @@ export default function Identificacao({
       setErro('Digite a rua e o número para a entrega.');
       return;
     }
-    // Entrega: a localização do endereço é obrigatória (o entregador vai direto ao ponto)
-    if (modo === 'entrega' && !localSalva) {
+    if (semLocal && cliente.referencia.trim().length < 5) {
+      setErro('Sem a localização, o ponto de referência é obrigatório: ajuda o entregador a achar o endereço.');
+      return;
+    }
+    // Entrega: a localização do endereço é obrigatória (o entregador vai direto ao ponto),
+    // menos para outro endereço ou para quem tentou e não conseguiu salvar
+    if (modo === 'entrega' && !localSalva && !semLocal) {
       setErro(
         localDesatualizada
           ? 'Você mudou o endereço: toque em "Salvar a localização do meu endereço" de novo.'
@@ -306,6 +343,14 @@ export default function Identificacao({
 
         {modo === 'entrega' && (
         <>
+        <label className="outro-endereco">
+          <input type="checkbox" checked={outroEndereco} onChange={alternarOutroEndereco} />
+          <span>
+            <strong>Entregar em outro endereço</strong>
+            <small>Vai receber em outro lugar (trabalho, casa de parente…)? Não precisa da localização.</small>
+          </span>
+        </label>
+
         {usaBairros && (
           <div className="campo">
             <label className="campo__rotulo" htmlFor="bairro">Bairro</label>
@@ -348,7 +393,12 @@ export default function Identificacao({
 
         <div className="campo">
           <label className="campo__rotulo" htmlFor="referencia">
-            Ponto de referência <span className="campo__opcional">(opcional)</span>
+            Ponto de referência{' '}
+            {semLocal ? (
+              <span className="campo__opcional">(obrigatório sem a localização)</span>
+            ) : (
+              <span className="campo__opcional">(opcional)</span>
+            )}
           </label>
           <div className="campo__input-wrap">
             <Navigation size={18} className="campo__icone" aria-hidden="true" />
@@ -365,6 +415,7 @@ export default function Identificacao({
         </div>
 
         {/* Localização do endereço: ajuda o entregador a chegar (abre no mapa) */}
+        {!outroEndereco && (
         <div className={`localizacao ${localSalva ? 'localizacao--salva' : ''}`}>
           {localSalva ? (
             <>
@@ -395,14 +446,22 @@ export default function Identificacao({
                 {localizando ? 'Pegando sua localização…' : 'Salvar a localização do meu endereço'}
               </button>
               <p className="localizacao__texto">
-                {localDesatualizada
-                  ? 'Você mudou o endereço: salve a localização de novo (estando no endereço).'
-                  : 'Obrigatório para entrega. Salve estando no endereço: o entregador vai direto ao ponto.'}
+                {cliente.semLocalizacao
+                  ? 'Seguindo sem a localização: capriche no ponto de referência. Se conseguir, toque acima para salvar.'
+                  : localDesatualizada
+                    ? 'Você mudou o endereço: salve a localização de novo (estando no endereço).'
+                    : 'Obrigatório para entrega. Salve estando no endereço: o entregador vai direto ao ponto.'}
               </p>
             </>
           )}
           {erroLocal && <p className="erro-inline" role="alert">{erroLocal}</p>}
+          {erroLocal && !localSalva && !cliente.semLocalizacao && (
+            <button type="button" className="link-botao localizacao__pular" onClick={seguirSemLocalizacao}>
+              Não consegui, continuar sem a localização
+            </button>
+          )}
         </div>
+        )}
         </>
         )}
 
