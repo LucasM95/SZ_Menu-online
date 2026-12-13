@@ -2108,3 +2108,53 @@ body {
   border: 2px solid #dc2626;
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
 }
+
+/* Bairro: digitar e escolher na lista de sugestões */
+.bairro-busca {
+  position: relative;
+}
+
+.bairro-busca__lista {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--branco, #fff);
+  border: 1.5px solid var(--borda-forte);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+}
+
+.bairro-busca__opcao {
+  padding: 11px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.bairro-busca__opcao--destaque {
+  background: var(--amarelo-claro);
+}
+
+.bairro-busca__opcao--escolhida {
+  font-weight: 700;
+}
+
+.bairro-busca__opcao--fora {
+  margin-top: 4px;
+  border-top: 1px solid var(--borda);
+  border-radius: 0 0 8px 8px;
+  color: #555;
+  font-style: italic;
+}
+
+.bairro-busca__vazio {
+  padding: 10px 12px;
+  color: #888;
+  font-size: 0.9rem;
+}
