@@ -33,7 +33,24 @@ import Revisao from './components/Revisao';
 import Sucesso from './components/Sucesso';
 import PedidosEmCurso from './components/PedidosEmCurso';
 
-const CLIENTE_VAZIO = { telefone: '', nome: '', cidade: '', ruaNumero: '', referencia: '', bairroId: '', bairroNome: '' };
+const CLIENTE_VAZIO = {
+  telefone: '',
+  nome: '',
+  cidade: '',
+  ruaNumero: '',
+  referencia: '',
+  bairroId: '',
+  bairroNome: '',
+  outroEndereco: false, // entrega em outro lugar (sem localização; o endereço de casa fica guardado)
+  enderecoCasa: null, // endereço de casa guardado enquanto entrega em outro lugar
+  semLocalizacao: false, // não conseguiu salvar a localização e seguiu sem ela
+};
+
+/** Depois do pedido: volta o endereço de casa e pede a localização de novo no próximo. */
+function clienteDepoisDoPedido(c) {
+  const casa = c.outroEndereco && c.enderecoCasa ? c.enderecoCasa : {};
+  return { ...c, ...casa, outroEndereco: false, enderecoCasa: null, semLocalizacao: false };
+}
 
 function lerClienteSalvo() {
   const salvo = lerStorage('sdz-cliente', null);
@@ -359,10 +376,11 @@ export default function App() {
         ruaNumero: cliente.ruaNumero.trim(),
         referencia: cliente.referencia.trim(),
         bairroId: recebimento.modo === 'entrega' && bairroAtual ? bairroAtual.id : null,
+        outroEndereco: recebimento.modo === 'entrega' && Boolean(cliente.outroEndereco),
       },
       // Localização salva pelo cliente na tela inicial (só na entrega)
       localizacao:
-        recebimento.modo === 'entrega' && localizacaoDoEndereco(cliente)
+        recebimento.modo === 'entrega' && !cliente.outroEndereco && localizacaoDoEndereco(cliente)
           ? { latitude: cliente.localizacao.latitude, longitude: cliente.localizacao.longitude }
           : null,
       itens: carrinho.map((i) =>
@@ -404,6 +422,7 @@ export default function App() {
       });
       setCarrinho([]);
       setPagamento(PAGAMENTO_INICIAL);
+      setCliente(clienteDepoisDoPedido);
       setEtapa('sucesso');
     } catch (err) {
       setErroEnvio(err.message);

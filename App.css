@@ -2054,3 +2054,40 @@ body {
 .input--vazio option {
   color: var(--escuro);
 }
+
+/* Entregar em outro endereço */
+.outro-endereco {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 6px;
+  border: 1.5px solid var(--borda);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.outro-endereco input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  accent-color: var(--amarelo);
+}
+
+.outro-endereco span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.outro-endereco small {
+  color: #777;
+  font-size: 0.85rem;
+}
+
+.localizacao__pular {
+  display: block;
+  margin-top: 8px;
+  font-weight: 600;
+}

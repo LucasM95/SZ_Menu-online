@@ -193,7 +193,7 @@ export function descreverRecebimento(recebimento, cliente) {
   }
   return {
     titulo: 'Entrega',
-    detalhe: `${enderecoComBairro(cliente)}, ${cliente.cidade}`,
+    detalhe: enderecoComBairro(cliente),
     rotuloTaxa: `Entrega (${cliente.bairroNome || cliente.cidade})`,
   };
 }
@@ -229,7 +229,7 @@ export function montarMensagemWhatsapp({
     if (recebimento.modo === 'retirada') {
       linhas.push(`*RETIRADA NO BALCÃO* (${cliente.cidade})`);
     } else {
-      linhas.push(`*Endereço:* ${enderecoComBairro(cliente)}, ${cliente.cidade}`);
+      linhas.push(`*Endereço:* ${enderecoComBairro(cliente)}`);
       if (cliente.referencia) linhas.push(`*Referência:* ${cliente.referencia}`);
     }
   }
