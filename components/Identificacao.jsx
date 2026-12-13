@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bike, Crosshair, Home, LocateFixed, MapPin, Navigation, Phone, Store, User, UtensilsCrossed } from 'lucide-react';
 import logoImg from '../assets/logo.png';
 import { buscarCliente } from '../api';
@@ -176,42 +176,79 @@ export default function Identificacao({
     }
   };
 
+  // Campo com problema: fica com a borda vermelha e recebe o foco até ser corrigido
+  const [campoErro, setCampoErro] = useState('');
+  const valorNoErro = useRef(null);
+  const valores = {
+    cidades: `${cliente.cidade}|${recebimento.mesa || ''}`,
+    telefone: cliente.telefone,
+    nome: cliente.nome,
+    bairro: String(cliente.bairroId ?? ''),
+    rua: cliente.ruaNumero,
+    referencia: cliente.referencia,
+    localizacao: `${localSalva ? 'ok' : ''}|${cliente.semLocalizacao ? 'sem' : ''}|${cliente.outroEndereco ? 'outro' : ''}`,
+  };
+  const valorDoCampo = valores[campoErro];
+
+  const falhar = (campo, mensagem) => {
+    setErro(mensagem);
+    setCampoErro(campo);
+    valorNoErro.current = valores[campo]; // o vermelho sai quando esse valor mudar
+    setTimeout(() => {
+      const el = document.getElementById(campo);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (['INPUT', 'SELECT'].includes(el.tagName)) el.focus({ preventScroll: true });
+    }, 0);
+  };
+
+  // Mexeu no campo marcado: tira o vermelho e a mensagem
+  useEffect(() => {
+    if (campoErro && valorDoCampo !== valorNoErro.current) {
+      setCampoErro('');
+      setErro('');
+    }
+  }, [campoErro, valorDoCampo]);
+
+  const comErro = (campo) => (campoErro === campo ? ' input--erro' : '');
+
   const avancar = (e) => {
     e.preventDefault();
     const digitos = apenasDigitos(cliente.telefone);
     if (!cliente.cidade) {
-      setErro('Escolha sua cidade.');
+      falhar('cidades', 'Escolha sua cidade.');
       return;
     }
     if (naMesa && !(recebimento.mesa >= 1 && recebimento.mesa <= (loja?.mesas || 0))) {
-      setErro('Escolha o número da sua mesa.');
+      falhar('cidades', 'Escolha o número da sua mesa.');
       return;
     }
     // Na mesa o WhatsApp é opcional (só para acompanhar); se digitar, tem que estar completo
     if ((!naMesa || digitos.length > 0) && digitos.length !== 11) {
-      setErro('Digite o WhatsApp completo com DDD, por exemplo (62) 99999-9999.');
+      falhar('telefone', 'Digite o WhatsApp completo com DDD, por exemplo (62) 99999-9999.');
       return;
     }
     if (!naMesa && cliente.nome.trim().length < 2) {
-      setErro('Digite seu nome.');
+      falhar('nome', 'Digite seu nome.');
       return;
     }
     if (usaBairros && !bairro) {
-      setErro('Escolha o seu bairro.');
+      falhar('bairro', 'Escolha o seu bairro.');
       return;
     }
     if (modo === 'entrega' && cliente.ruaNumero.trim().length < 3) {
-      setErro('Digite a rua e o número para a entrega.');
+      falhar('rua', 'Digite a rua e o número para a entrega.');
       return;
     }
     if (semLocal && cliente.referencia.trim().length < 5) {
-      setErro('Sem a localização, o ponto de referência é obrigatório: ajuda o entregador a achar o endereço.');
+      falhar('referencia', 'Sem a localização, o ponto de referência é obrigatório: ajuda o entregador a achar o endereço.');
       return;
     }
     // Entrega: a localização do endereço é obrigatória (o entregador vai direto ao ponto),
     // menos para outro endereço ou para quem tentou e não conseguiu salvar
     if (modo === 'entrega' && !localSalva && !semLocal) {
-      setErro(
+      falhar(
+        'localizacao',
         localDesatualizada
           ? 'Você mudou o endereço: toque em "Salvar a localização do meu endereço" de novo.'
           : 'Toque em "Salvar a localização do meu endereço" para continuar.'
@@ -219,6 +256,7 @@ export default function Identificacao({
       return;
     }
     setErro('');
+    setCampoErro('');
     onAvancar();
   };
 
@@ -258,7 +296,7 @@ export default function Identificacao({
         {!recebimento.mesaFixa && (
         <fieldset className="campo">
           <legend className="campo__rotulo">Cidade</legend>
-          <div className="cidades">
+          <div id="cidades" className={`cidades${campoErro === 'cidades' ? ' cidades--erro' : ''}`}>
             {cidades.map((c) => (
               <button
                 key={c.nome}
@@ -311,7 +349,8 @@ export default function Identificacao({
             <Phone size={18} className="campo__icone" aria-hidden="true" />
             <input
               id="telefone"
-              className="input input--icone"
+              className={`input input--icone${comErro('telefone')}`}
+              aria-invalid={campoErro === 'telefone' || undefined}
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
@@ -330,7 +369,8 @@ export default function Identificacao({
             <User size={18} className="campo__icone" aria-hidden="true" />
             <input
               id="nome"
-              className="input input--icone"
+              className={`input input--icone${comErro('nome')}`}
+              aria-invalid={campoErro === 'nome' || undefined}
               type="text"
               autoComplete="name"
               placeholder="Nome completo"
@@ -358,7 +398,8 @@ export default function Identificacao({
               <Home size={18} className="campo__icone" aria-hidden="true" />
               <select
                 id="bairro"
-                className={`input input--icone input--select ${bairro ? '' : 'input--vazio'}`}
+                className={`input input--icone input--select ${bairro ? '' : 'input--vazio'}${comErro('bairro')}`}
+                aria-invalid={campoErro === 'bairro' || undefined}
                 value={bairro ? String(bairro.id) : ''}
                 onChange={escolherBairro}
               >
@@ -380,7 +421,8 @@ export default function Identificacao({
             <MapPin size={18} className="campo__icone" aria-hidden="true" />
             <input
               id="rua"
-              className="input input--icone"
+              className={`input input--icone${comErro('rua')}`}
+              aria-invalid={campoErro === 'rua' || undefined}
               type="text"
               autoComplete="street-address"
               placeholder="Ex.: Rua 10, Qd 5, Lt 2, Setor Central"
@@ -404,7 +446,8 @@ export default function Identificacao({
             <Navigation size={18} className="campo__icone" aria-hidden="true" />
             <input
               id="referencia"
-              className="input input--icone"
+              className={`input input--icone${comErro('referencia')}`}
+              aria-invalid={campoErro === 'referencia' || undefined}
               type="text"
               placeholder="Ex.: casa azul ao lado da igreja"
               maxLength={250}
@@ -416,7 +459,10 @@ export default function Identificacao({
 
         {/* Localização do endereço: ajuda o entregador a chegar (abre no mapa) */}
         {!outroEndereco && (
-        <div className={`localizacao ${localSalva ? 'localizacao--salva' : ''}`}>
+        <div
+          id="localizacao"
+          className={`localizacao ${localSalva ? 'localizacao--salva' : ''}${campoErro === 'localizacao' ? ' localizacao--erro' : ''}`}
+        >
           {localSalva ? (
             <>
               <p className="localizacao__titulo">
