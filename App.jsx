@@ -32,7 +32,7 @@ import Checkout from './components/Checkout';
 import Revisao from './components/Revisao';
 import Sucesso from './components/Sucesso';
 import PedidosEmCurso from './components/PedidosEmCurso';
-import { FaixasAvisos, JanelaAviso } from './components/AvisosSite';
+import { FaixasAvisos, JanelaAviso, avisosDeTodasAsLojas } from './components/AvisosSite';
 
 const CLIENTE_VAZIO = {
   telefone: '',
@@ -587,7 +587,10 @@ export default function App() {
       <main className={`main ${mostrarBarra ? 'main--com-barra' : ''} ${mostrarWhatsapp ? 'main--com-whatsapp' : ''}`}>
         {statusCidades === 'ok' && (etapa === 'identificacao' || etapa === 'cardapio') && (
           <>
-            <FaixasAvisos key={cidadeAtual?.nome || ''} loja={cidadeAtual} />
+            <FaixasAvisos
+              key={cidadeAtual?.nome || ''}
+              loja={cidadeAtual || { avisos: avisosDeTodasAsLojas(cidades) }}
+            />
             <PedidosEmCurso pedidos={pedidosEmCurso} />
           </>
         )}
@@ -607,8 +610,9 @@ export default function App() {
         <BarraCarrinho quantidade={contarItens(carrinho)} subtotal={subtotal} onAbrir={() => setEtapa('checkout')} />
       )}
 
-      {statusCidades === 'ok' && etapa !== 'sucesso' && !produtoModal && cidadeAtual && (
-        <JanelaAviso key={cidadeAtual.nome} loja={cidadeAtual} />
+      {/* Antes de escolher a cidade: só os avisos que valem para todas as lojas */}
+      {statusCidades === 'ok' && etapa !== 'sucesso' && !produtoModal && (
+        <JanelaAviso avisos={cidadeAtual ? cidadeAtual.avisos : avisosDeTodasAsLojas(cidades)} />
       )}
 
       {produtoModal && (
