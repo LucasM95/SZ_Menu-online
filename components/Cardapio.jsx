@@ -109,9 +109,11 @@ export default function Cardapio({ categorias, produtos, promocoes, loja, onEsco
             <div className="aviso-fechado" role="status">
               <Clock size={24} aria-hidden="true" />
               <div>
-                <strong>Fora do horário de atendimento</strong>
-                <p>{frase(loja.mensagem) || 'Volte mais tarde para fazer seu pedido.'} Você pode olhar o cardápio à vontade.</p>
-                {loja.horarios.length > 0 && (
+                <strong>{loja.temporario ? 'Fechado no momento' : 'Fora do horário de atendimento'}</strong>
+                <p className="aviso-fechado__motivo">
+                  {frase(loja.mensagem) || 'Volte mais tarde para fazer seu pedido.'} Você pode olhar o cardápio à vontade.
+                </p>
+                {!loja.temporario && loja.horarios.length > 0 && (
                   <ul>
                     {loja.horarios.map((h) => (
                       <li key={h}>{h}</li>

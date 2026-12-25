@@ -306,11 +306,24 @@ export default function Identificacao({
                 onClick={() => onEscolherCidade(c.nome)}
               >
                 <span>{c.nome}</span>
-                {!c.aberta && <small className="cidade-btn__fechado">Fechado agora</small>}
+                {!c.aberta && (
+                  <small className="cidade-btn__fechado">{c.temporario ? 'Fechado no momento' : 'Fechado agora'}</small>
+                )}
               </button>
             ))}
           </div>
         </fieldset>
+        )}
+
+        {/* Fechada temporariamente: o motivo aparece logo ao escolher a cidade */}
+        {loja && loja.temporario && !loja.aberta && (
+          <div className="aviso-fechado aviso-fechado--identificacao" role="status">
+            <Store size={22} aria-hidden="true" />
+            <div>
+              <strong>{loja.nome} está fechada no momento</strong>
+              <p className="aviso-fechado__motivo">{loja.mensagem}</p>
+            </div>
+          </div>
         )}
 
         {loja && !recebimento.mesaFixa && modosDisponiveis.length > 1 && (
