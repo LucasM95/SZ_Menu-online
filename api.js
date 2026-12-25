@@ -64,6 +64,8 @@ export async function carregarEmpresas() {
     whatsapp: e.whatsapp,
     aberta: e.aberta !== false,
     mensagem: e.mensagem || '',
+    temporario: Boolean(e.temporario), // fechada temporariamente: a mensagem é o motivo
+    avisos: Array.isArray(e.avisos) ? e.avisos : [], // quadro de avisos (faixa ou janela)
     horarios: e.horarios || [],
     permiteRetirada: Boolean(e.permiteRetirada), // retirada no balcão
     mesas: e.mesas || 0, // 0 = sem pedido na mesa

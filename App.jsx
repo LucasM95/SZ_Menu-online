@@ -32,6 +32,7 @@ import Checkout from './components/Checkout';
 import Revisao from './components/Revisao';
 import Sucesso from './components/Sucesso';
 import PedidosEmCurso from './components/PedidosEmCurso';
+import { FaixasAvisos, JanelaAviso } from './components/AvisosSite';
 
 const CLIENTE_VAZIO = {
   telefone: '',
@@ -117,9 +118,11 @@ export default function App() {
   const cidadeAtual = cidades.find((c) => c.nome === cliente.cidade);
   const filialAtual = cidadeAtual?.filial ?? null;
   const lojaFechada = Boolean(cidadeAtual && !cidadeAtual.aberta);
-  const avisoFechado = lojaFechada
-    ? `Estamos fora do horário de atendimento em ${cidadeAtual.nome}. ${cidadeAtual.mensagem}`.trim()
-    : '';
+  const avisoFechado = !lojaFechada
+    ? ''
+    : cidadeAtual.temporario
+      ? `${cidadeAtual.nome} está fechada no momento. ${cidadeAtual.mensagem}`.trim()
+      : `Estamos fora do horário de atendimento em ${cidadeAtual.nome}. ${cidadeAtual.mensagem}`.trim();
 
   // ---------- Carga das cidades ----------
   const carregarCidades = useCallback(async ({ silencioso = false } = {}) => {
@@ -583,7 +586,10 @@ export default function App() {
 
       <main className={`main ${mostrarBarra ? 'main--com-barra' : ''} ${mostrarWhatsapp ? 'main--com-whatsapp' : ''}`}>
         {statusCidades === 'ok' && (etapa === 'identificacao' || etapa === 'cardapio') && (
-          <PedidosEmCurso pedidos={pedidosEmCurso} />
+          <>
+            <FaixasAvisos key={cidadeAtual?.nome || ''} loja={cidadeAtual} />
+            <PedidosEmCurso pedidos={pedidosEmCurso} />
+          </>
         )}
         {conteudo}
       </main>
@@ -599,6 +605,10 @@ export default function App() {
 
       {mostrarBarra && (
         <BarraCarrinho quantidade={contarItens(carrinho)} subtotal={subtotal} onAbrir={() => setEtapa('checkout')} />
+      )}
+
+      {statusCidades === 'ok' && etapa !== 'sucesso' && !produtoModal && cidadeAtual && (
+        <JanelaAviso key={cidadeAtual.nome} loja={cidadeAtual} />
       )}
 
       {produtoModal && (

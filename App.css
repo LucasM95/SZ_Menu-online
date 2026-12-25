@@ -2158,3 +2158,130 @@ body {
   color: #888;
   font-size: 0.9rem;
 }
+
+/* ---------- Quadro de avisos (painel › Lojas › Avisos) ---------- */
+
+.avisos-faixas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.aviso-faixa {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--amarelo-claro);
+  border: 1.5px solid var(--amarelo);
+  border-radius: 14px;
+  padding: 12px 10px 12px 14px;
+}
+
+.aviso-faixa__icone {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--laranja);
+}
+
+.aviso-faixa__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.aviso-faixa__texto strong {
+  display: block;
+  font-size: 0.98rem;
+}
+
+.aviso-faixa__texto p {
+  margin-top: 2px;
+  font-size: 0.88rem;
+  white-space: pre-line;
+}
+
+.aviso-faixa__fechar {
+  flex-shrink: 0;
+  display: flex;
+  padding: 6px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.aviso-faixa__fechar:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* Janela: centralizada também no celular (chama mais atenção que o rodapé) */
+.aviso-janela__fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.6);
+  animation: aviso-aparece 0.2s ease-out;
+}
+
+.aviso-janela {
+  width: 100%;
+  max-width: 420px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--branco);
+  border-radius: 20px;
+  padding: 28px 22px 20px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+.aviso-janela__selo {
+  display: inline-flex;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--amarelo-claro);
+  color: var(--laranja);
+}
+
+.aviso-janela__titulo {
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.aviso-janela__texto {
+  margin-top: 10px;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.aviso-janela__ok {
+  width: 100%;
+  margin-top: 22px;
+}
+
+@keyframes aviso-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Motivo do "fechado temporariamente" */
+.aviso-fechado__motivo {
+  white-space: pre-line;
+}
+
+.aviso-fechado--identificacao {
+  margin: 4px 0 18px;
+}
+
+.aviso-fechado--identificacao p {
+  font-size: 0.95rem;
+}
