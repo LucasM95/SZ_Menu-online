@@ -83,7 +83,11 @@ export const salvarAviso = (token, aviso) =>
   aviso.id
     ? request(`/admin/avisos/${aviso.id}`, { method: 'PUT', body: aviso, token })
     : request('/admin/avisos', { method: 'POST', body: aviso, token });
-export const excluirAviso = (token, id) => request(`/admin/avisos/${id}`, { method: 'DELETE', token });
+export const excluirAviso = (token, id, todas = false) =>
+  request(`/admin/avisos/${id}${todas ? '?todas=true' : ''}`, { method: 'DELETE', token });
+export const filiaisParaReplicar = (token) => request('/admin/avisos/filiais', { token });
+export const replicarAviso = (token, id, filiais) =>
+  request(`/admin/avisos/${id}/replicar`, { method: 'POST', body: { filiais }, token });
 
 export const salvarLoja = (token, loja) =>
   loja.idempresa

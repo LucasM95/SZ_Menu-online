@@ -1537,3 +1537,17 @@
 .adm-motivo {
   margin: 8px 0 4px 26px;
 }
+
+.adm-aviso__replicar {
+  padding: 12px;
+  border: 1px dashed var(--borda-forte);
+  border-radius: 10px;
+}
+
+.adm-aviso__replicar .adm-btn {
+  margin-top: 10px;
+}
+
+.adm-aviso__replicar .adm-dica {
+  margin-top: 8px;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Check, Megaphone, PanelTop, Plus, Trash2, X } from 'lucide-react';
-import { excluirAviso, listarAvisos, salvarAviso } from './adminApi';
+import { Check, Copy, Megaphone, PanelTop, Plus, Trash2, X } from 'lucide-react';
+import { excluirAviso, filiaisParaReplicar, listarAvisos, replicarAviso, salvarAviso } from './adminApi';
 
 // Quadro de avisos do site: faixa no topo (o cliente fecha) ou janela que abre uma vez.
 // Cada aviso pode ter período (aparece e some sozinho) e valer para todas ou algumas cidades.
@@ -37,10 +37,11 @@ function resumoPeriodo(a) {
   return 'sem data para sair';
 }
 
-function EditorAviso({ aviso, lojas, token, onSalvo, onExcluido, onCancelar, onSessaoExpirada }) {
+function EditorAviso({ aviso, lojas, filiais, token, onSalvo, onExcluido, onCancelar, onSessaoExpirada }) {
   const [f, setF] = useState(() => ({ ...AVISO_NOVO, ...aviso, inicio: aviso?.inicio || '', fim: aviso?.fim || '' }));
   const [status, setStatus] = useState({ tipo: '', texto: '' });
   const [ocupado, setOcupado] = useState(false);
+  const [destinos, setDestinos] = useState([]); // filiais marcadas para replicar
   const mudar = (campo, valor) => setF((x) => ({ ...x, [campo]: valor }));
   const id = f.id || 'novo';
   const todas = f.empresas.length === 0;
@@ -54,15 +55,7 @@ function EditorAviso({ aviso, lojas, token, onSalvo, onExcluido, onCancelar, onS
 
   const tratar = (err) => (err.status === 401 ? onSessaoExpirada() : setStatus({ tipo: 'erro', texto: err.message }));
 
-  const salvar = async () => {
-    if (f.titulo.trim().length < 2) {
-      setStatus({ tipo: 'erro', texto: 'Escreva o título do aviso.' });
-      return;
-    }
-    setOcupado(true);
-    setStatus({ tipo: '', texto: '' });
-    try {
-      const salvo = await salvarAviso(token, {
+  const corpo = () => ({
         id: f.id,
         titulo: f.titulo.trim(),
         texto: f.texto.trim(),
@@ -71,8 +64,44 @@ function EditorAviso({ aviso, lojas, token, onSalvo, onExcluido, onCancelar, onS
         inicio: f.inicio || null,
         fim: f.fim || null,
         ativo: f.ativo,
-      });
-      onSalvo(salvo);
+  });
+
+  const salvar = async () => {
+    if (f.titulo.trim().length < 2) {
+      setStatus({ tipo: 'erro', texto: 'Escreva o título do aviso.' });
+      return;
+    }
+    setOcupado(true);
+    setStatus({ tipo: '', texto: '' });
+    try {
+      onSalvo(await salvarAviso(token, corpo()));
+    } catch (err) {
+      tratar(err);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  // Salva o que está na tela e copia para as lojas marcadas (replicar de novo atualiza as cópias)
+  const replicar = async () => {
+    if (!destinos.length) {
+      setStatus({ tipo: 'erro', texto: 'Marque as lojas que vão receber o aviso.' });
+      return;
+    }
+    if (f.titulo.trim().length < 2) {
+      setStatus({ tipo: 'erro', texto: 'Escreva o título do aviso.' });
+      return;
+    }
+    setOcupado(true);
+    setStatus({ tipo: '', texto: '' });
+    try {
+      const salvo = await salvarAviso(token, corpo());
+      const r = await replicarAviso(token, salvo.id, destinos);
+      const partes = [];
+      if (r.criados) partes.push(`${r.criados} ${r.criados === 1 ? 'loja nova' : 'lojas novas'}`);
+      if (r.atualizados) partes.push(`${r.atualizados} ${r.atualizados === 1 ? 'cópia atualizada' : 'cópias atualizadas'}`);
+      onSalvo(r.aviso, false);
+      setStatus({ tipo: 'ok', texto: `Replicado: ${partes.join(' e ')}. Já vale no site.` });
     } catch (err) {
       tratar(err);
     } finally {
@@ -82,9 +111,13 @@ function EditorAviso({ aviso, lojas, token, onSalvo, onExcluido, onCancelar, onS
 
   const excluir = async () => {
     if (!window.confirm(`Excluir o aviso "${f.titulo}"?`)) return;
+    // Aviso replicado: o administrador escolhe se apaga também nas outras lojas
+    const todas =
+      Boolean(aviso?.replicado && filiais?.length) &&
+      window.confirm('Este aviso também está em outras lojas. Excluir de todas?\n\nOK = todas as lojas · Cancelar = só nesta');
     setOcupado(true);
     try {
-      await excluirAviso(token, f.id);
+      await excluirAviso(token, f.id, todas);
       onExcluido(f.id);
     } catch (err) {
       tratar(err);
@@ -177,6 +210,35 @@ function EditorAviso({ aviso, lojas, token, onSalvo, onExcluido, onCancelar, onS
         Aviso ligado
       </label>
 
+      {filiais?.length > 0 && !f.id && (
+        <p className="adm-dica">Depois de salvar, dá para replicar este aviso para as outras lojas.</p>
+      )}
+      {filiais?.length > 0 && f.id && (
+        <fieldset className="adm-aviso__grupo adm-aviso__replicar">
+          <legend>Replicar para outras lojas</legend>
+          {filiais.map((fl) => (
+            <label key={fl.filial} className="adm-check">
+              <input
+                type="checkbox"
+                checked={destinos.includes(fl.filial)}
+                onChange={(e) =>
+                  setDestinos((d) => (e.target.checked ? [...d, fl.filial] : d.filter((x) => x !== fl.filial)))
+                }
+              />
+              Filial {fl.filial}: {fl.cidades.join(', ')}
+            </label>
+          ))}
+          <button type="button" className="adm-btn" onClick={replicar} disabled={ocupado || !destinos.length}>
+            <Copy size={16} aria-hidden="true" /> Salvar e replicar
+          </button>
+          <p className="adm-dica">
+            Copia título, texto, formato, período e se está ligado (nas outras lojas vale para todas as cidades).
+            Depois de editar, replique de novo para atualizar as cópias. Se o aviso estiver em todas as lojas, a
+            janela abre assim que o cliente entra no site, antes de escolher a cidade.
+          </p>
+        </fieldset>
+      )}
+
       {status.texto && (
         <p className={status.tipo === 'erro' ? 'adm-erro' : 'adm-ok'} role="status">
           {status.texto}
@@ -204,8 +266,12 @@ export default function AvisosPainel({ token, lojas, onSessaoExpirada }) {
   const [avisos, setAvisos] = useState([]);
   const [erro, setErro] = useState('');
   const [aberto, setAberto] = useState(null); // id do aviso ou 'novo'
+  const [filiais, setFiliais] = useState(null); // outras lojas (só o administrador replica)
 
   useEffect(() => {
+    filiaisParaReplicar(token)
+      .then(setFiliais)
+      .catch(() => setFiliais(null)); // sem permissão: não mostra a opção de replicar
     listarAvisos(token)
       .then(setAvisos)
       .catch((err) => (err.status === 401 ? onSessaoExpirada() : setErro(err.message)));
@@ -220,18 +286,19 @@ export default function AvisosPainel({ token, lojas, onSessaoExpirada }) {
           .map((l) => l.cidade)
           .join(', ');
 
-  const aoSalvar = (salvo) => {
+  const aoSalvar = (salvo, fecharEditor = true) => {
     setAvisos((lista) => {
       const existe = lista.some((a) => a.id === salvo.id);
       return existe ? lista.map((a) => (a.id === salvo.id ? salvo : a)) : [salvo, ...lista];
     });
-    setAberto(null);
+    setAberto(fecharEditor ? null : salvo.id);
   };
 
   const editor = (aviso) => (
     <EditorAviso
       aviso={aviso}
       lojas={lojas}
+      filiais={filiais}
       token={token}
       onSalvo={aoSalvar}
       onExcluido={(id) => {
@@ -274,6 +341,7 @@ export default function AvisosPainel({ token, lojas, onSessaoExpirada }) {
                     </span>
                     <span className="adm-tags">
                       <span className={`adm-tag ${s.classe}`}>{s.texto}</span>
+                      {a.replicado && <span className="adm-tag adm-tag--cinza">Em outras lojas</span>}
                     </span>
                   </div>
                 </button>
