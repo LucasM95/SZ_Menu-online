@@ -4,9 +4,9 @@ import { lerStorage, salvarStorage } from '../utils';
 
 // Quadro de avisos da loja (cadastrado no painel, em Lojas › Avisos):
 // - faixa: fica no topo até o cliente fechar;
-// - janela: abre uma vez por aviso (se o aviso for editado, abre de novo).
+// - janela: abre a cada visita ao site enquanto estiver no ar (uma vez por visita);
+//   se vale para todas as lojas, abre logo ao carregar, antes de escolher a cidade.
 const CHAVE_FECHADOS = 'avisosFechados';
-const CHAVE_VISTOS = 'avisosVistos';
 const LIMITE = 60; // guarda só os últimos avisos fechados/vistos
 
 function lembrar(chave, id) {
@@ -14,11 +14,6 @@ function lembrar(chave, id) {
   if (!Array.isArray(lista) || lista.includes(id)) return;
   salvarStorage(chave, [...lista, id].slice(-LIMITE));
 }
-
-const jaTem = (chave, id) => {
-  const lista = lerStorage(chave, []);
-  return Array.isArray(lista) && lista.includes(id);
-};
 
 /** Faixas no topo da página (o cliente pode fechar cada uma). */
 export function FaixasAvisos({ loja }) {
@@ -49,26 +44,37 @@ export function FaixasAvisos({ loja }) {
   );
 }
 
-/** Janela (popup) que abre uma vez para cada aviso da loja. */
-export function JanelaAviso({ loja }) {
-  const [aberta, setAberta] = useState(null);
+// Janelas já fechadas NESTA visita: ao abrir o site de novo, durante o período, o aviso aparece outra vez
+const vistasNestaVisita = new Set();
 
-  // Ao escolher a cidade (ou quando chega um aviso novo), abre o primeiro ainda não visto
-  const ids = (loja?.avisos || []).filter((a) => a.formato === 'janela').map((a) => a.id).join('|');
+/**
+ * Avisos que valem para todas as lojas (o mesmo aviso, replicado, em todas as cidades):
+ * aparecem logo ao carregar o site, antes de escolher a cidade.
+ */
+export function avisosDeTodasAsLojas(lojas) {
+  if (!lojas?.length) return [];
+  const [primeira, ...demais] = lojas;
+  return (primeira.avisos || []).filter((a) => demais.every((l) => (l.avisos || []).some((b) => b.grupo === a.grupo)));
+}
+
+/** Janela (popup) com os avisos: abre a cada visita ao site enquanto o aviso estiver no ar. */
+export function JanelaAviso({ avisos }) {
+  const [aberta, setAberta] = useState(null);
+  const janelas = (avisos || []).filter((a) => a.formato === 'janela');
+  const naoVista = (a) => !vistasNestaVisita.has(a.grupo || a.id);
+
+  // Ao carregar o site ou escolher a cidade, abre o primeiro aviso ainda não visto nesta visita
+  const ids = janelas.map((a) => a.grupo || a.id).join('|');
   useEffect(() => {
     if (aberta) return;
-    const proximo = (loja?.avisos || []).find((a) => a.formato === 'janela' && !jaTem(CHAVE_VISTOS, a.id));
+    const proximo = janelas.find(naoVista);
     if (proximo) setAberta(proximo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids]);
 
   const fechar = () => {
-    if (aberta) lembrar(CHAVE_VISTOS, aberta.id);
-    // Se houver outro aviso em janela ainda não visto, mostra em seguida
-    const proximo = (loja?.avisos || []).find(
-      (a) => a.formato === 'janela' && a.id !== aberta?.id && !jaTem(CHAVE_VISTOS, a.id)
-    );
-    setAberta(proximo || null);
+    if (aberta) vistasNestaVisita.add(aberta.grupo || aberta.id);
+    setAberta(janelas.find((a) => a !== aberta && naoVista(a)) || null);
   };
 
   // Fecha com Esc e não deixa a página rolar por trás
