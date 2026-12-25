@@ -4,6 +4,7 @@ import { formatarMoeda, mascaraHora, mascaraMoeda, mascaraTelefone, parseMoeda }
 import { linksDasMesas, listarLojas, salvarLoja } from './adminApi';
 import IntegracaoPdv from './IntegracaoPdv';
 import PixWoovi from './PixWoovi';
+import AvisosPainel from './AvisosPainel';
 import { imprimirQrMesas } from './mesasQr';
 
 const DIAS = [
@@ -27,6 +28,7 @@ function paraFormulario(loja) {
     taxa: loja ? mascaraMoeda(Math.round((loja.taxaentrega || 0) * 100)) : '',
     ativo: loja?.ativo ?? true,
     fechado_temporariamente: loja?.fechado_temporariamente ?? false,
+    motivo_fechado: loja?.motivo_fechado || '',
     permite_retirada: loja?.permite_retirada ?? false,
     qtd_mesas: String(loja?.qtd_mesas ?? 0),
     temHorario: Boolean(loja?.horario),
@@ -64,6 +66,7 @@ function EditorLoja({ loja, token, onSalvo, onCancelar, onSessaoExpirada }) {
         taxaentrega: Number.isNaN(taxa) ? 0 : taxa,
         ativo: f.ativo,
         fechado_temporariamente: f.fechado_temporariamente,
+        motivo_fechado: f.motivo_fechado.trim(),
         permite_retirada: f.permite_retirada,
         qtd_mesas: Math.min(200, parseInt(f.qtd_mesas, 10) || 0),
         horario: f.temHorario
@@ -123,8 +126,22 @@ function EditorLoja({ loja, token, onSalvo, onCancelar, onSessaoExpirada }) {
           checked={f.fechado_temporariamente}
           onChange={(e) => mudar('fechado_temporariamente', e.target.checked)}
         />
-        Fechar agora, temporariamente (ex.: imprevisto, chuva forte)
+        Fechar agora, temporariamente (ex.: recesso, imprevisto, chuva forte)
       </label>
+      {f.fechado_temporariamente && (
+        <div className="adm-motivo">
+          <label htmlFor={`m-${id}`}>Motivo (aparece no site para o cliente)</label>
+          <textarea
+            id={`m-${id}`}
+            rows={2}
+            maxLength={300}
+            placeholder="Ex.: Recesso de fim de ano. Voltamos dia 06/01. Boas festas!"
+            value={f.motivo_fechado}
+            onChange={(e) => mudar('motivo_fechado', e.target.value)}
+          />
+          <p className="adm-dica">Vazio: o site mostra só "Fechado no momento. Volte mais tarde!".</p>
+        </div>
+      )}
 
       <div className="adm-modos">
         <p className="adm-modos__titulo">Formas de receber no site</p>
@@ -334,6 +351,7 @@ export default function Lojas({ token, filial, onSessaoExpirada }) {
         </button>
       )}
     </section>
+    <AvisosPainel token={token} lojas={lojas} onSessaoExpirada={onSessaoExpirada} />
     </>
   );
 }

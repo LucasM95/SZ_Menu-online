@@ -77,6 +77,14 @@ export const saidaPorQrCode = (token, codigo) =>
 
 export const listarLojas = (token) => request('/admin/empresas', { token });
 
+// Quadro de avisos do site (faixa ou janela)
+export const listarAvisos = (token) => request('/admin/avisos', { token });
+export const salvarAviso = (token, aviso) =>
+  aviso.id
+    ? request(`/admin/avisos/${aviso.id}`, { method: 'PUT', body: aviso, token })
+    : request('/admin/avisos', { method: 'POST', body: aviso, token });
+export const excluirAviso = (token, id) => request(`/admin/avisos/${id}`, { method: 'DELETE', token });
+
 export const salvarLoja = (token, loja) =>
   loja.idempresa
     ? request(`/admin/empresas/${loja.idempresa}`, { method: 'PUT', body: loja, token })

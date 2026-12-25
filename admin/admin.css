@@ -1439,3 +1439,101 @@
   background: #dbeafe;
   color: #1e40af;
 }
+
+/* ---------- Quadro de avisos ---------- */
+
+.adm-aviso {
+  gap: 12px;
+}
+
+.adm-aviso__grupo {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.adm-aviso__grupo legend {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.adm-aviso__formatos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .adm-aviso__formatos {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.adm .adm-aviso__formato {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--borda-forte);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+
+.adm .adm-aviso__formato input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--laranja);
+}
+
+.adm-aviso__formato svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--laranja);
+}
+
+.adm-aviso__formato span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.adm-aviso__formato small {
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.adm-aviso__formato--ativo {
+  border-color: var(--laranja) !important;
+  background: #fff7ed;
+}
+
+.adm-aviso__grupo .adm-check {
+  margin-top: 6px !important;
+}
+
+.adm-aviso__cidade {
+  margin-left: 26px;
+}
+
+.adm-aviso__periodo {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .adm-aviso__periodo {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.adm-aviso__excluir {
+  margin-right: auto;
+}
+
+.adm-motivo {
+  margin: 8px 0 4px 26px;
+}
